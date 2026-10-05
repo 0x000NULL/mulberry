@@ -47,7 +47,7 @@ checkpoints = [[2100, "607bb2d6c3e28e81"]]
 name = "Tetris Attack"
 path = "Tetris Attack (USA) (En,Ja).sfc"
 # M6 offset-per-tile: the tutorial board in Mode 2.
-checkpoints = [[2400, "1365ec7427a4c8ac"], [3000, "a7b8c41f4faf82cc"]]
+checkpoints = [[2400, "2883a9fbced8b520"], [3000, "b9b0f78f8b148611"]]
 
 [[title]]
 name = "Super Mario World 2: Yoshi's Island (Rev 1)"
@@ -59,10 +59,10 @@ input = "yi-1-1.toml"
 checkpoints = [
   [600, "2de07b73d44f3660"],
   [1100, "c229073ea2dc2760"],
-  [2200, "07813704fe544e50"],
-  [5300, "990093213848fb93"],
-  [5800, "9385017793b047de"],
-  [5950, "988ec931ba05992c"],
+  [2200, "39c719a5c313d440"],
+  [5300, "3886544994890c9b"],
+  [5800, "abef0029e89f336b"],
+  [5950, "aafdb162b24990f2"],
 ]
 
 [[title]]
@@ -93,7 +93,7 @@ name = "Super Mario RPG: Legend of the Seven Stars"
 path = "Super Mario RPG - Legend of the Seven Stars (USA).sfc"
 # M8 SA-1: the opening with no input: 1200 Peach in the garden, 1800 "HELP!", 2400 Mario on the
 # path to Bowser's Keep.
-checkpoints = [[1200, "336c85bcaf86fc37"], [1800, "c947a8be9b248bd3"], [2400, "a0b9a115265411a3"]]
+checkpoints = [[1200, "b033cce99a8bc647"], [1800, "c947a8be9b248bd3"], [2400, "d800363c6931f59c"]]
 
 [[title]]
 name = "Star Fox (Rev 2)"
@@ -101,7 +101,7 @@ path = "Star Fox (USA) (Rev 2).sfc"
 input = "starfox-training.toml"
 # M8 SuperFX (GSU-1): 1800 the intro (polygon station, planet, fighters); 3450 Controls;
 # 4000 / 4600 Training (Arwing, wingmen, buildings, rings, comm portraits).
-checkpoints = [[1800, "bc2dfeefea612994"], [3450, "55211c6bd9baa4fe"], [4000, "8a718090404dedd7"], [4600, "f83e549b4a8e7629"]]
+checkpoints = [[1800, "bc2dfeefea612994"], [3450, "ad9eac0b3ae2204f"], [4000, "8a718090404dedd7"], [4600, "f83e549b4a8e7629"]]
 
 [[title]]
 name = "Star Ocean"

@@ -788,6 +788,9 @@ impl Bus {
             // Init cancels a DMA on the same channel.
             self.mdmaen &= !(1 << ch);
             self.dma[ch].a2a = self.dma[ch].a1t;
+            // Each channel's 8 clocks, as in the transfer phase (test_hdma #1: the first
+            // OPHCT latch after an init with one indirect channel reads $38).
+            self.stall(8);
             self.hdma_load_entry(ch);
         }
     }
