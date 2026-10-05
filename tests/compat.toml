@@ -94,3 +94,18 @@ path = "Super Mario RPG - Legend of the Seven Stars (USA).sfc"
 # M8 SA-1: the opening with no input: 1200 Peach in the garden, 1800 "HELP!", 2400 Mario on the
 # path to Bowser's Keep.
 checkpoints = [[1200, "3ea0f8ec07af5d56"], [1800, "c947a8be9b248bd3"], [2400, "f3d1d3a4d78131bb"]]
+
+[[title]]
+name = "Star Ocean"
+path = "Star Ocean (Japan).sfc"
+input = "star-ocean-new-game.toml"
+# M8 S-DD1: every graphic below is decompressed in the DMA path. 200 the Enix logo; 1000 the
+# title over the starfield; 1600 the title menu; 1900 name entry (Ratix's portrait, the kana
+# grid, the translucent logo); 3400 the opening ("A tri-Ace creation").
+checkpoints = [
+  [200, "993b5e2c78fb5744"],
+  [1000, "937d401302fa53c3"],
+  [1600, "02e2cb41db5c7b6a"],
+  [1900, "8184015890d13bdd"],
+  [3400, "c38ebbf02d50be76"],
+]

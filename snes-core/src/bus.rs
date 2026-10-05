@@ -742,7 +742,11 @@ impl Bus {
                 let c = &self.dma[ch];
                 let a_addr = (c.a1b as u32) << 16 | c.a1t as u32;
                 let b_reg = c.bbad.wrapping_add(pattern[i % pattern.len()]);
+                // The cartridge sees which DMA channel's read this is (the S-DD1 decompresses
+                // in the DMA path; HDMA reads inside `advance` stay ordinary).
+                self.cart.coproc.set_dma(Some(ch as u8));
                 self.dma_byte(ch, a_addr, b_reg);
+                self.cart.coproc.set_dma(None);
                 self.advance(8);
                 let c = &mut self.dma[ch];
                 c.a1t = c.a1t.wrapping_add(step as u16);
@@ -757,6 +761,7 @@ impl Bus {
                     break;
                 }
             }
+            self.cart.coproc.dma_end(ch as u8);
             self.mdmaen &= !(1 << ch);
         }
         self.mdmaen = 0;
