@@ -10,7 +10,6 @@
 /// Register offsets.
 mod reg {
     pub const VOLL: usize = 0x0;
-    pub const VOLR: usize = 0x1;
     pub const PITCHL: usize = 0x2;
     pub const PITCHH: usize = 0x3;
     pub const SRCN: usize = 0x4;
@@ -20,9 +19,7 @@ mod reg {
     pub const ENVX: usize = 0x8;
     pub const OUTX: usize = 0x9;
     pub const MVOLL: usize = 0x0C;
-    pub const MVOLR: usize = 0x1C;
     pub const EVOLL: usize = 0x2C;
-    pub const EVOLR: usize = 0x3C;
     pub const KON: usize = 0x4C;
     pub const KOFF: usize = 0x5C;
     pub const FLG: usize = 0x6C;
@@ -332,7 +329,7 @@ impl Dsp {
     pub fn step(&mut self, ram: &mut [u8]) {
         match self.step {
             0 => {
-                self.v5(0, ram);
+                self.v5(0);
                 self.v2(1, ram);
             }
             1 => {
@@ -351,7 +348,7 @@ impl Dsp {
                     }
                     1 => {
                         self.v8(k);
-                        self.v5(k + 1, ram);
+                        self.v5(k + 1);
                         self.v2(k + 2, ram);
                     }
                     _ => {
@@ -368,7 +365,7 @@ impl Dsp {
             }
             21 => {
                 self.v8(6);
-                self.v5(7, ram);
+                self.v5(7);
                 self.v2(0, ram);
             }
             22 => {
@@ -405,7 +402,7 @@ impl Dsp {
             }
             30 => {
                 self.misc30();
-                self.v3c(0, ram);
+                self.v3c(0);
                 self.echo30(ram);
             }
             _ => {
@@ -434,10 +431,10 @@ impl Dsp {
         self.t_pitch = self.vreg(v, reg::PITCHL) as u32;
     }
 
-    fn v3(&mut self, v: usize, ram: &mut [u8]) {
+    fn v3(&mut self, v: usize, ram: &[u8]) {
         self.v3a(v);
         self.v3b(v, ram);
-        self.v3c(v, ram);
+        self.v3c(v);
     }
 
     fn v3a(&mut self, v: usize) {
@@ -450,7 +447,7 @@ impl Dsp {
         self.t_brr_header = ram[voice.brr_addr as usize];
     }
 
-    fn v3c(&mut self, v: usize, ram: &[u8]) {
+    fn v3c(&mut self, v: usize) {
         let bit = 1u8 << v;
         // Pitch modulation by the previous voice's output.
         if self.t_pmon & bit != 0 {
@@ -537,7 +534,7 @@ impl Dsp {
         self.voice_output(v, 0);
     }
 
-    fn v5(&mut self, v: usize, _ram: &[u8]) {
+    fn v5(&mut self, v: usize) {
         self.voice_output(v, 1);
         // ENDX: set by a looping block, cleared by key-on.
         let bit = 1u8 << v;
@@ -687,7 +684,9 @@ impl Dsp {
 
     fn fir(&self, i: usize, ch: usize) -> i32 {
         let s = self.echo_hist[(self.echo_hist_pos + i + 1) & 7][ch];
-        (s * self.regs[reg::FIR | i << 4] as i8 as i32) >> 6
+        // A tap of -128 against -$4000 gives +$8000, which wraps: the product is 16 bits
+        // (blargg "Random/echo data").
+        ((s * self.regs[reg::FIR | i << 4] as i8 as i32) >> 6) as i16 as i32
     }
 
     fn echo22(&mut self, ram: &[u8]) {
@@ -732,10 +731,11 @@ impl Dsp {
 
     fn echo26(&mut self) {
         self.out[0] = self.echo_output(0);
-        // Feedback into the echo mix.
+        // Feedback into the echo mix: a 16-bit sum that wraps rather than saturates
+        // (EFB = -128 against -$8000 gives +$8000; blargg "Random/echo data").
         let efb = self.regs[reg::EFB] as i8 as i32;
-        let l = clamp16(self.t_echo_out[0] + ((self.t_echo_in[0] * efb) >> 7));
-        let r = clamp16(self.t_echo_out[1] + ((self.t_echo_in[1] * efb) >> 7));
+        let l = (self.t_echo_out[0] + ((self.t_echo_in[0] * efb) >> 7)) as i16 as i32;
+        let r = (self.t_echo_out[1] + ((self.t_echo_in[1] * efb) >> 7)) as i16 as i32;
         self.t_echo_out = [l & !1, r & !1];
     }
 

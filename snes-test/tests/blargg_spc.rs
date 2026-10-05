@@ -89,7 +89,9 @@ fn run_bank(bank: &[u8], limit: u64) -> Option<(u8, String)> {
     }
     loop {
         apu.run_until(apu.cycles() + 4);
-        if apu.smp().pc >= 0xFFC0 {
+        // Done when the shell is back in the boot ROM and it has signalled ready again (a
+        // test may itself run code at $FFC0+, as "wrap-around pc" does).
+        if apu.smp().pc >= 0xFFC0 && apu.cpu_read(0) == 0xAA && apu.cpu_read(1) == 0xBB {
             return Some((apu.cpu_read(3), text));
         }
         if apu.cycles() >= end {
@@ -184,4 +186,34 @@ fn spc_smp() {
 #[test]
 fn spc_dsp6() {
     check("spc_dsp6.sfc", &[]);
+}
+
+// ---- The same ROMs through the whole console --------------------------------------------
+//
+// The bank tests above judge the APU alone. These run each ROM on the full machine (its
+// 65816 shell uploads the banks over the real ports) and pin the final screen, which was
+// reviewed to read "PASSED TESTS".
+
+fn full_system(file: &str, frames: u32, want: u64) {
+    let Some(dir) = rom_dir() else { return };
+    let snes = snes_test::run_rom(&dir.join(file), frames).unwrap();
+    let got = snes_test::frame_hash(&snes);
+    assert_eq!(got, want, "{file}: frame hash {got:016x} after {frames} frames (review with snes-test --png)");
+}
+
+#[test]
+fn spc_timer_full_system() {
+    full_system("spc_timer.sfc", 600, 0x0b2f32654504b8d9);
+}
+
+#[test]
+fn spc_mem_access_times_full_system() {
+    full_system("spc_mem_access_times.sfc", 600, 0x5be76b1ee5ebb94f);
+}
+
+/// About 40 s in release: `cargo test --release -p snes-test --test blargg_spc -- --ignored`.
+#[test]
+#[ignore]
+fn spc_dsp6_full_system() {
+    full_system("spc_dsp6.sfc", 12000, 0x1464d12c9c9bd832);
 }
