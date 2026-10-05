@@ -7,9 +7,10 @@
 //! have no internal ROM); DSP-n and friends are HLE from documented behaviour - never a
 //! firmware dump.
 
+pub mod dsp1;
 pub mod superfx;
 
-use crate::cart::{Chip, Header};
+use crate::cart::{Chip, DspKind, Header};
 
 #[derive(Default)]
 #[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]
@@ -17,6 +18,8 @@ pub enum Coproc {
     #[default]
     None,
     SuperFx(Box<superfx::Gsu>),
+    /// DSP-1 / DSP-1B, HLE (`dsp1`).
+    Dsp1(Box<dsp1::Dsp1>),
 }
 
 impl Coproc {
@@ -24,6 +27,9 @@ impl Coproc {
     pub fn for_header(header: &Header) -> Coproc {
         if header.has_chip(Chip::SuperFx) {
             return Coproc::SuperFx(Box::default());
+        }
+        if header.has_chip(Chip::Dsp(DspKind::Dsp1)) {
+            return Coproc::Dsp1(Box::new(dsp1::Dsp1::new(header)));
         }
         Coproc::None
     }
@@ -39,6 +45,7 @@ impl Coproc {
         match self {
             Coproc::None => None,
             Coproc::SuperFx(g) => g.cpu_read(addr, rom, sram),
+            Coproc::Dsp1(d) => d.read(addr),
         }
     }
 
@@ -48,6 +55,7 @@ impl Coproc {
         match self {
             Coproc::None => false,
             Coproc::SuperFx(g) => g.cpu_write(addr, value, rom, sram),
+            Coproc::Dsp1(d) => d.write(addr, value),
         }
     }
 
@@ -55,7 +63,7 @@ impl Coproc {
     #[inline]
     pub fn sync(&mut self, clock: u64, rom: &[u8], sram: &mut [u8]) {
         match self {
-            Coproc::None => {}
+            Coproc::None | Coproc::Dsp1(_) => {}
             Coproc::SuperFx(g) => g.sync(clock, rom, sram),
         }
     }
@@ -64,7 +72,7 @@ impl Coproc {
     #[inline]
     pub fn irq(&self) -> bool {
         match self {
-            Coproc::None => false,
+            Coproc::None | Coproc::Dsp1(_) => false,
             Coproc::SuperFx(g) => g.irq(),
         }
     }
@@ -73,6 +81,7 @@ impl Coproc {
         match self {
             Coproc::None => {}
             Coproc::SuperFx(g) => g.reset(),
+            Coproc::Dsp1(d) => d.reset(),
         }
     }
 }
