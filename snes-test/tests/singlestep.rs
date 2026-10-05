@@ -61,9 +61,38 @@ impl CpuBus for TestBus {
     }
 }
 
+/// SingleStepTests cases that contradict hardware, as verified by gilyon's cputest (which
+/// passes on a real SNES; see its README "undocumented behavior"):
+/// - emulation-mode (dp,X): the pointer's high byte is read from (low address + 1) wrapped
+///   inside the low address's page; the suite reads it linearly (cputest 0024, 0027);
+/// - emulation-mode JSR (a,x) with S = $0100: the pushes run linearly ($0100, $00FF) and SH is
+///   forced back afterwards; the suite wraps them inside page 1 (cputest 0277).
+fn sst_erratum(t: &Test) -> bool {
+    let i = &t.initial;
+    if i.e == 0 {
+        return false;
+    }
+    let op = t.name.get(..2).and_then(|h| u8::from_str_radix(h, 16).ok()).unwrap_or(0);
+    let operand = |k: u16| {
+        let a = (i.pbr as u32) << 16 | i.pc.wrapping_add(k) as u32;
+        i.ram.iter().find(|r| r.0 == a).map(|r| r.1).unwrap_or(0)
+    };
+    match op {
+        0x01 | 0x21 | 0x41 | 0x61 | 0x81 | 0xA1 | 0xC1 | 0xE1 => {
+            let off = operand(1) as u16;
+            let x = i.x & 0xFF;
+            let lo = if i.d & 0xFF == 0 { i.d | (off + x) & 0xFF } else { i.d.wrapping_add(off).wrapping_add(x) };
+            lo & 0xFF == 0xFF
+        }
+        0xFC => i.s & 0xFF == 0,
+        _ => false,
+    }
+}
+
 #[derive(Default)]
 struct FileResult {
     ran: usize,
+    errata: usize,
     state_fail: usize,
     cycle_fail: usize,
     first_failure: Option<String>,
@@ -136,6 +165,10 @@ fn run_file(path: &Path, limit: usize) -> FileResult {
                 diffs.push(format!("[{addr:06X}]={got:02X} want {want:02X}"));
             }
         }
+        if sst_erratum(t) {
+            r.errata += 1;
+            continue;
+        }
         if !diffs.is_empty() {
             r.state_fail += 1;
             if r.first_failure.is_none() {
@@ -205,11 +238,12 @@ fn singlestep_65816() {
         handles.into_iter().flat_map(|h| h.join().unwrap()).collect()
     });
 
-    let (mut ran, mut state_fail, mut cycle_fail) = (0, 0, 0);
+    let (mut ran, mut state_fail, mut cycle_fail, mut errata) = (0, 0, 0, 0);
     let mut failing = Vec::new();
     let mut cycle_failing = Vec::new();
     for (name, r) in &results {
         ran += r.ran;
+        errata += r.errata;
         state_fail += r.state_fail;
         cycle_fail += r.cycle_fail;
         if r.state_fail > 0 {
@@ -219,11 +253,12 @@ fn singlestep_65816() {
             cycle_failing.push(format!("{name}({})", r.cycle_fail));
         }
     }
+    let checked = ran - errata;
     println!(
-        "65816 SST: {} files, {ran} tests; registers+memory {:.3}% ({state_fail} fail); bus cycles {:.3}% ({cycle_fail} fail)",
+        "65816 SST: {} files, {ran} tests ({errata} documented errata vs hardware excluded); registers+memory {:.3}% ({state_fail} fail); bus cycles {:.3}% ({cycle_fail} fail)",
         results.len(),
-        100.0 * (ran - state_fail) as f64 / ran as f64,
-        100.0 * (ran - cycle_fail) as f64 / ran as f64,
+        100.0 * (checked - state_fail) as f64 / checked as f64,
+        100.0 * (checked - cycle_fail) as f64 / checked as f64,
     );
     if !cycle_failing.is_empty() {
         println!("bus-cycle mismatches: {}", cycle_failing.join(" "));

@@ -157,9 +157,8 @@ impl Cpu {
             0xFC => {
                 let lo = self.fetch(bus);
                 let ret = self.pc;
-                // Unlike JSL, JSR (a,x) keeps S inside page 1 in emulation mode.
-                self.push8(bus, (ret >> 8) as u8);
-                self.push8(bus, ret as u8);
+                self.push8_new(bus, (ret >> 8) as u8);
+                self.push8_new(bus, ret as u8);
                 let hi = self.fetch(bus);
                 bus.idle();
                 let ptr = u16::from_le_bytes([lo, hi]).wrapping_add(self.x);
@@ -167,6 +166,7 @@ impl Cpu {
                 let plo = bus.read(bank | ptr as u32);
                 self.last(bus);
                 let phi = bus.read(bank | ptr.wrapping_add(1) as u32);
+                self.fix_sh();
                 self.pc = u16::from_le_bytes([plo, phi]);
             }
             0x60 => {
@@ -584,7 +584,17 @@ impl Cpu {
                 let off = self.fetch(bus);
                 self.dp_penalty(bus);
                 bus.idle();
-                let ptr = self.read_ptr16(bus, off, self.x);
+                let ptr = if self.e {
+                    // Emulation mode, (dp,X) only: the high byte's +1 wraps inside the page of
+                    // the low byte's address (gilyon cputest, hardware-verified: D=$11A, X=$EE,
+                    // ($F7,X) reads $2FF then $200).
+                    let a = self.dp(off, self.x);
+                    let lo = bus.read(a);
+                    let hi = bus.read((a & 0xFF00) | ((a + 1) & 0xFF));
+                    u16::from_le_bytes([lo, hi])
+                } else {
+                    self.read_ptr16(bus, off, self.x)
+                };
                 (dbr | ptr as u32, Wrap::Linear)
             }
             Mode::DpIndY => {

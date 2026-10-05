@@ -388,3 +388,16 @@ path = "PeterLemon/PlotPixel/Mode7/PlotPixelMode7.sfc"
 frames = 180
 hash = "cb63f777e0845454"
 note = "matches the reference screenshot (100.00%)"
+
+# M7: gilyon's hardware-verified CPU and SPC700 suites
+[[rom]]
+path = "snes-test-roms/gilyon/cputest.sfc"
+frames = 1500
+hash = "dc309a639d5157d9"
+note = "screen: Success, 649/649 (incl. the emulation-mode (dp,X) and JSR (a,x) hardware quirks)"
+
+[[rom]]
+path = "snes-test-roms/gilyon/spctest.sfc"
+frames = 1500
+hash = "f5b675e87bee30af"
+note = "screen: Success, 527/527"

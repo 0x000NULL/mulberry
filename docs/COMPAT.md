@@ -12,8 +12,17 @@ CPUTest 23/23; cartridge mapping 164/164; M2 timing gate 14/14 backdrop tests + 
 
 | Test | Result | Notes |
 |---|---|---|
+| gilyon cputest | PASS | 649/649, verified on hardware by its author; pins two emulation-mode quirks the SST model gets wrong (below) |
 | SingleStepTests 65816 v1 | PASS | 256 opcodes × native + emulation × 10,000; registers, memory and every bus cycle (local only: 3.2 GB; CI runs 1000/op... when the runner exists) |
 | PeterLemon CPUTest/CPU: ADC AND ASL BIT BRA CMP DEC EOR INC JMP LDR LSR MOV MSC ORA PHL PSR RET ROL ROR SBC STR TRN | PASS | screen; MSC's WAI/STP rows ask for a reset, as on hardware |
+
+**SST errata (2026-10-05).** 308 of the 5,120,000 SingleStepTests cases contradict gilyon's
+hardware-verified cputest, and Mulberry follows the hardware: (1) emulation-mode (dp,X) reads
+the pointer's high byte from (low address + 1) wrapped inside the low address's page (cputest
+0024/0027), the suite reads it linearly; (2) emulation-mode JSR (a,x) with S = $0100 pushes
+linearly to $0100/$00FF and forces SH back after (cputest 0277), the suite wraps inside page 1.
+`snes-test/tests/singlestep.rs` classifies exactly those cases (`sst_erratum`) and requires
+100% on everything else, registers, memory and bus cycles.
 
 ## Bus, DMA / HDMA, IRQ / NMI timing (M2)
 
