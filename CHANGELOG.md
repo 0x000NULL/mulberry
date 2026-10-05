@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.1 — 2026-10-05
+
+- DSP-1 support (high-level emulation from Nintendo's documentation, no firmware dump):
+  Super Mario Kart plays. Pilotwings uses the same chip but hasn't been tested yet.
+- iOS core (`snes-ffi`): one `fb_snes_run_frame` call is now exactly one video frame of
+  emulated time. A large DMA during a game's boot could carry a frame past the next V-blank,
+  so the first frames after power-on returned up to ~3% too much audio per call.
+
 ## v0.1.0 â€” 2026-10-05
 
 The first release of Mulberry, Fruit Basket No. 8: a cycle-accurate SNES / Super Famicom

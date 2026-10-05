@@ -175,6 +175,39 @@ fn t3_audio_rate() {
     assert!((rate - 48_000.0).abs() / 48_000.0 < 0.02, "{rate} frames/s");
 }
 
+/// Audio per call measured from power-on over a short window: one call must be exactly one
+/// video frame of emulated time even while a boot-time DMA spans a V-blank (v0.1.1; the iOS
+/// tour measured 49,404 frames/s from boot against 48,000 before the fix).
+fn audio_rate_from_power_on(rom: &[u8], calls: usize) -> f64 {
+    let c = Core::new(rom);
+    let mut pcm = vec![0i16; 4096 * 2];
+    let mut total = 0usize;
+    for _ in 0..calls {
+        c.frames(1);
+        total += unsafe { fb_snes_audio_read(c.0, pcm.as_mut_ptr(), 4096) };
+    }
+    total as f64 / (calls as f64 * 655_171.0 / 39_375_000.0)
+}
+
+#[test]
+fn t3b_audio_rate_from_power_on() {
+    let Some(rom) = load_rom(WAVE) else { return };
+    let mut roms = vec![("WaveHDMA", rom)];
+    if let Some(dir) = std::env::var_os("MULBERRY_ROMS") {
+        let smw = std::path::Path::new(&dir).join("Super Mario All-Stars + Super Mario World (USA).sfc");
+        if let Ok(d) = std::fs::read(smw) {
+            roms.push(("SMAS+SMW", d));
+        }
+    }
+    for (name, rom) in &roms {
+        for calls in [60, 120] {
+            let rate = audio_rate_from_power_on(rom, calls);
+            println!("{name}: {calls} calls from power-on: {rate:.1} frames/s");
+            assert!((rate - 48_000.0).abs() / 48_000.0 < 0.005, "{name}, {calls} calls: {rate} frames/s");
+        }
+    }
+}
+
 #[test]
 fn t4_state_round_trip() {
     let Some(rom) = load_rom(WAVE) else { return };
