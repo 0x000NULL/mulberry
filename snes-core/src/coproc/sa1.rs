@@ -183,9 +183,10 @@ impl Sa1 {
         }
         let bank = (addr >> 16) as u8;
         let off = addr & 0xFFFF;
-        if (0x40..=0x4F).contains(&bank) {
+        if (0x40..=0x5F).contains(&bank) {
+            // BW-RAM shows through all of $40-$5F (absindx ID 155-162; fullsnes says $40-$4F).
             // The protection compares an 18-bit (256 KiB) address, whatever the board's size.
-            let raw = (((bank as usize) & 0x0F) << 16 | off as usize) & 0x3FFFF;
+            let raw = (((bank as usize) & 0x1F) << 16 | off as usize) & 0x3FFFF;
             return Some(BwAccess::Byte(raw % len, raw));
         }
         if side == Side::Sa1 && (0x60..=0x6F).contains(&bank) {
@@ -567,7 +568,7 @@ impl Sa1 {
     /// converted on the fly from the packed bitmap at SDA.
     fn conv1_read(&self, addr: u32, bw: &[u8]) -> Option<u8> {
         let bank = (addr >> 16) as u8;
-        if !(0x40..=0x4F).contains(&bank) || bw.is_empty() {
+        if !(0x40..=0x5F).contains(&bank) || bw.is_empty() {
             return None;
         }
         let a = ((bank as u32 & 0x0F) << 16 | (addr & 0xFFFF)) as usize;
@@ -674,7 +675,7 @@ impl CpuBus for Sa1Bus<'_> {
         };
         let bank = (addr >> 16) as u8;
         let off = addr & 0xFFFF;
-        let bwram = (0x40..=0x4F).contains(&bank) || (0x60..=0x6F).contains(&bank) || (bank & 0x40 == 0 && (0x6000..0x8000).contains(&off));
+        let bwram = (0x40..=0x5F).contains(&bank) || (0x60..=0x6F).contains(&bank) || (bank & 0x40 == 0 && (0x6000..0x8000).contains(&off));
         self.st.clock += if bwram { 4 } else { 2 };
         if let Some(v) = v {
             self.st.mdr = v;

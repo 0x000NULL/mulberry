@@ -139,6 +139,10 @@ pub struct FbCore {
     /// The battery save as of the last `sram_read` / `sram_write`, to report `sram_dirty`.
     sram_seen: RefCell<Vec<u8>>,
     sram_dirty: Cell<bool>,
+    /// `fb_snes_run_frame` calls since power-on / reset / state load, and the master clock then:
+    /// call n leaves the machine at most n frames of master clocks past `clock_base`.
+    calls: u64,
+    clock_base: u64,
 }
 
 /// BGR555 to RGBA8888 by bit replication (the frontends' expansion).
@@ -161,7 +165,10 @@ impl FbCore {
             audio: VecDeque::with_capacity(AUDIO_CAP),
             sram_seen: RefCell::new(sram),
             sram_dirty: Cell::new(false),
+            calls: 0,
+            clock_base: 0,
         };
+        core.clock_base = core.snes.bus.clock;
         core.convert_frame();
         core
     }
@@ -180,7 +187,29 @@ impl FbCore {
         (cart.header.battery && !cart.sram.is_empty()).then_some(&cart.sram[..])
     }
 
+    /// Restarts the call / emulated-time accounting (power-on, reset, state load).
+    fn rebase(&mut self) {
+        self.calls = 0;
+        self.clock_base = self.snes.bus.clock;
+    }
+
+    /// Master clocks at the end of call `n`: n x (master clock / frame rate), exactly.
+    fn clocks_for_calls(&self, n: u64) -> u64 {
+        let (fps_num, fps_den) = if self.pal() { (322_445u128, 6_448u128) } else { (39_375_000, 655_171) };
+        let (m_num, m_den) = if self.pal() { (21_281_370u128, 1u128) } else { (236_250_000, 11) };
+        (n as u128 * m_num * fps_den / (m_den * fps_num)) as u64
+    }
+
     fn run_frame(&mut self) {
+        // One call is exactly one video frame of emulated time. A DMA started near V-blank can
+        // carry a frame past the next V-blank inside one CPU instruction (boot-time VRAM
+        // clears: ~1.5 frames); when the machine is already a whole frame ahead, this call
+        // presents the same frame and adds no audio, so audio per call stays exact.
+        self.calls += 1;
+        let elapsed = self.snes.bus.clock - self.clock_base;
+        if elapsed >= self.clocks_for_calls(self.calls) {
+            return;
+        }
         // A stopped CPU still finishes the frame's time: FB_OK either way.
         self.snes.run_frame();
         self.snes.drain_audio(&mut self.pcm);
@@ -400,6 +429,7 @@ pub unsafe extern "C" fn fb_snes_reset(core: *mut FbCore) -> FbStatus {
     unsafe {
         with_mut(core, dead, |c| {
             c.snes.reset();
+            c.rebase();
             c.convert_frame();
             FbStatus::Ok
         })
@@ -529,6 +559,7 @@ pub unsafe extern "C" fn fb_snes_state_load(core: *mut FbCore, data: *const u8, 
                 // Audio queued before the load belongs to the old timeline.
                 c.audio.clear();
                 c.resampler = Resampler::default();
+                c.rebase();
                 c.convert_frame();
                 FbStatus::Ok
             }
