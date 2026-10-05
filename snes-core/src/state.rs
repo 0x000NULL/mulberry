@@ -37,6 +37,7 @@ struct State {
     cpu: crate::cpu::Cpu,
     bus: crate::bus::Bus,
     sram: Vec<u8>,
+    coproc: crate::coproc::Coproc,
 }
 
 #[cfg(feature = "savestate")]
@@ -46,12 +47,19 @@ struct StateRef<'a> {
     cpu: &'a crate::cpu::Cpu,
     bus: &'a crate::bus::Bus,
     sram: &'a [u8],
+    coproc: &'a crate::coproc::Coproc,
 }
 
 #[cfg(feature = "savestate")]
 impl crate::Snes {
     pub fn save_state(&self) -> Vec<u8> {
-        let st = StateRef { rom_crc: self.rom_crc, cpu: &self.cpu, bus: &self.bus, sram: &self.bus.cart.sram };
+        let st = StateRef {
+            rom_crc: self.rom_crc,
+            cpu: &self.cpu,
+            bus: &self.bus,
+            sram: &self.bus.cart.sram,
+            coproc: &self.bus.cart.coproc,
+        };
         let mut out = Vec::with_capacity(256 * 1024);
         out.extend_from_slice(STATE_MAGIC);
         out.extend_from_slice(&STATE_VERSION.to_le_bytes());
@@ -82,6 +90,7 @@ impl crate::Snes {
         if bus.cart.sram.len() == st.sram.len() {
             bus.cart.sram.copy_from_slice(&st.sram);
         }
+        bus.cart.coproc = st.coproc;
         // The finished frame isn't stored; keep showing the live one until the next V-blank.
         std::mem::swap(&mut bus.ppu.out, &mut self.bus.ppu.out);
         self.bus = bus;

@@ -41,6 +41,8 @@ pub struct Cart {
     pub header: Header,
     rom: Vec<u8>,
     pub sram: Vec<u8>,
+    /// The enhancement chip, if any (see `coproc`).
+    pub coproc: crate::coproc::Coproc,
     pages: Vec<Page>,
     sram_mask: u32,
 }
@@ -60,7 +62,8 @@ impl Cart {
         let sram_size = header.sram_size.max(header.expansion_ram_size);
         let sram = vec![0xFFu8; sram_size];
         let sram_mask = if sram_size == 0 { 0 } else { (sram_size as u32).next_power_of_two() - 1 };
-        let mut cart = Cart { header, rom, sram, pages: vec![Page::Open; 256 * 16], sram_mask };
+        let coproc = crate::coproc::Coproc::for_header(&header);
+        let mut cart = Cart { header, rom, sram, coproc, pages: vec![Page::Open; 256 * 16], sram_mask };
         cart.build_pages();
         cart
     }
@@ -88,7 +91,14 @@ impl Cart {
             reset_vector: 0,
             fast_rom: false,
         };
-        Cart { header, rom: Vec::new(), sram: Vec::new(), pages: vec![Page::Open; 256 * 16], sram_mask: 0 }
+        Cart {
+            header,
+            rom: Vec::new(),
+            sram: Vec::new(),
+            coproc: crate::coproc::Coproc::None,
+            pages: vec![Page::Open; 256 * 16],
+            sram_mask: 0,
+        }
     }
 
     pub fn rom(&self) -> &[u8] {
@@ -115,6 +125,34 @@ impl Cart {
                 };
                 self.pages[(bank * 16 + page) as usize] = p;
             }
+        }
+    }
+
+    /// A CPU read: the coprocessor first, then the board's page table. `None` = open bus.
+    #[inline]
+    pub fn cpu_read(&mut self, addr: u32) -> Option<u8> {
+        if !self.coproc.is_none()
+            && let Some(v) = self.coproc.read(addr, &self.rom, &mut self.sram)
+        {
+            return Some(v);
+        }
+        self.read(addr)
+    }
+
+    /// A CPU write: the coprocessor first, then the board.
+    #[inline]
+    pub fn cpu_write(&mut self, addr: u32, value: u8) {
+        if !self.coproc.is_none() && self.coproc.write(addr, value, &self.rom, &mut self.sram) {
+            return;
+        }
+        self.write(addr, value);
+    }
+
+    /// Brings the coprocessor level with master clock `clock`.
+    #[inline]
+    pub fn sync(&mut self, clock: u64) {
+        if !self.coproc.is_none() {
+            self.coproc.sync(clock, &self.rom, &mut self.sram);
         }
     }
 

@@ -167,6 +167,7 @@ impl Bus {
     }
 
     pub fn reset(&mut self) {
+        self.cart.coproc.reset();
         self.nmitimen = 0;
         self.mdmaen = 0;
         self.hdmaen = 0;
@@ -275,6 +276,7 @@ impl Bus {
     }
 
     fn new_line(&mut self) {
+        self.cart.sync(self.clock);
         // An H/HV IRQ whose position (HTIME + the 14-clock comparator delay) lies past the end
         // of this line fires early on the next one - except after the short NTSC line and the
         // frame's last line, where dot 339 never matches (demo_irq #6).
@@ -443,7 +445,8 @@ impl Bus {
         } else if bank == 0x7E || bank == 0x7F {
             return self.wram[(addr & 0x1FFFF) as usize];
         }
-        self.cart.read(addr).unwrap_or(self.mdr)
+        self.cart.sync(self.clock);
+        self.cart.cpu_read(addr).unwrap_or(self.mdr)
     }
 
     fn write_a(&mut self, addr: u32, v: u8) {
@@ -482,7 +485,8 @@ impl Bus {
             self.wram[(addr & 0x1FFFF) as usize] = v;
             return;
         }
-        self.cart.write(addr, v);
+        self.cart.sync(self.clock);
+        self.cart.cpu_write(addr, v);
     }
 
     fn read_joyser(&mut self, port: usize) -> u8 {
@@ -913,7 +917,7 @@ impl CpuBus for Bus {
             self.nmi_edge = false;
             self.nmi_latched = true;
         }
-        self.irq_latched = self.timeup && self.nmitimen & 0x30 != 0;
+        self.irq_latched = (self.timeup && self.nmitimen & 0x30 != 0) || self.cart.coproc.irq();
     }
 
     fn take_nmi(&mut self) -> bool {
