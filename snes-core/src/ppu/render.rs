@@ -250,6 +250,9 @@ impl Ppu {
         let th: u32 = if big { 16 } else { 8 };
         let mosaic = self.mosaic & (1 << n) != 0 && msize > 1;
         let y_line = if mosaic { v - (v - self.mosaic_start) % msize } else { v };
+        // Interlaced Mode 5/6 doubles the BG's vertical resolution: each field draws every
+        // other BG line (PeterLemon InterlaceFont / InterlaceRPG).
+        let y_line = if hires && self.interlace() { y_line * 2 + self.field as u32 } else { y_line };
         let opt = matches!(mode, 2 | 4 | 6) && n < 2;
         let direct = self.cgwsel & 1 != 0 && bpp == 8 && matches!(mode, 3 | 4);
         let pal_base: u16 = if mode == 0 { (n as u16) * 32 } else { 0 };

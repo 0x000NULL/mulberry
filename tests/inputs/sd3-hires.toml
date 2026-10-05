@@ -1,0 +1,13 @@
+# Trials of Mana (Seiken Densetsu 3): skip the intro to the character select, a Mode 5 hi-res screen.
+[[step]]
+at = 900
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1300
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1600
+buttons = ["A"]
+frames = 4

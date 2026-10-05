@@ -22,6 +22,9 @@ struct Args {
     /// Also write `<png stem>-<frame>.png` at these frames (comma-separated).
     #[arg(long, value_delimiter = ',')]
     shots: Vec<u32>,
+    /// Print the PPU's mode / screen registers at these frames (comma-separated).
+    #[arg(long, value_delimiter = ',')]
+    ppu: Vec<u32>,
     /// Print the S-DSP's echo / mixing registers after the run.
     #[arg(long)]
     dsp: bool,
@@ -63,6 +66,14 @@ fn main() -> anyhow::Result<()> {
     snes_test::run_with_input(&mut snes, &script, args.frames, |f, s| {
         if want_audio {
             s.drain_audio(&mut audio);
+        }
+        if args.ppu.contains(&f) {
+            let p = &s.bus.ppu;
+            println!(
+                "ppu@{f}: mode {} (BG3 prio {}) tiles {:x} SETINI {:02x} TM {:02x} TS {:02x} CGWSEL {:02x} CGADSUB {:02x} mosaic {:02x} frame {}x{}",
+                p.bgmode & 7, (p.bgmode >> 3) & 1, p.bgmode >> 4, p.setini, p.tm, p.ts, p.cgwsel, p.cgadsub, p.mosaic,
+                p.frame_width, p.frame_height
+            );
         }
         if args.shots.contains(&f) {
             let p = shot_base.with_file_name(format!(

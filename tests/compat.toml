@@ -15,3 +15,36 @@ checkpoints = [
   [5100, "67ecedce76c8b18e"],
   [5250, "40f491f62018bc69"],
 ]
+
+[[title]]
+name = "F-Zero"
+path = "F-Zero (USA).sfc"
+# M6 Mode 7: the attract race (Mode 1 HUD / sky over a Mode 7 track, switched by HDMA).
+checkpoints = [[1800, "e8ea6d46e23674e1"], [2400, "b14a5814ebfdf819"]]
+
+[[title]]
+name = "Super Metroid"
+path = "Super Metroid (Japan, USA) (En,Ja).sfc"
+# M6 colour math: the Crateria landing site (rain layer, fog through colour math).
+checkpoints = [[3000, "cf183f67638d850f"]]
+
+[[title]]
+name = "The Legend of Zelda: A Link to the Past"
+path = "Legend of Zelda, The - A Link to the Past (USA).sfc"
+input = "alttp-rain.toml"
+# M6 colour math: 1850 the iris window opening on Link's house; 5500 lightning flash and
+# 5600 rain + night darkening outside the house.
+checkpoints = [[1850, "b93452c7fed0eb11"], [5500, "b80a09da9f9fcdf5"], [5600, "70464ea402da2a29"]]
+
+[[title]]
+name = "Trials of Mana (Seiken Densetsu 3)"
+path = "Trials of Mana (World) (Rev 1) (Collection of Mana).sfc"
+input = "sd3-hires.toml"
+# M6 hi-res: the character select in Mode 5 (512 wide), hi-res text box over lo-res sprites.
+checkpoints = [[2100, "607bb2d6c3e28e81"]]
+
+[[title]]
+name = "Tetris Attack"
+path = "Tetris Attack (USA) (En,Ja).sfc"
+# M6 offset-per-tile: the tutorial board in Mode 2.
+checkpoints = [[2400, "1365ec7427a4c8ac"], [3000, "a7b8c41f4faf82cc"]]

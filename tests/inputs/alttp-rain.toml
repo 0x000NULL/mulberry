@@ -1,0 +1,130 @@
+# A Link to the Past: title, register name "G", start file 1, the telepathy message (night tint),
+# Uncle leaves, walk out of the house into the rain (rain layer, colour-math darkening, lightning).
+[[step]]
+at = 1000
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1200
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 1400
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 1430
+buttons = ["DOWN"]
+frames = 4
+[[step]]
+at = 1460
+buttons = ["DOWN"]
+frames = 4
+[[step]]
+at = 1490
+buttons = ["DOWN"]
+frames = 4
+[[step]]
+at = 1530
+buttons = ["RIGHT"]
+frames = 4
+[[step]]
+at = 1560
+buttons = ["RIGHT"]
+frames = 4
+[[step]]
+at = 1600
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 1760
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2300
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2450
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2600
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2750
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2900
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3050
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3200
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3350
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3500
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3650
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3800
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3950
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4100
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4250
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4400
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4550
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4700
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4850
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5000
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5200
+buttons = ["DOWN"]
+frames = 60
+[[step]]
+at = 5260
+buttons = ["RIGHT"]
+frames = 18
+[[step]]
+at = 5290
+buttons = ["DOWN"]
+frames = 200

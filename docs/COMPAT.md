@@ -56,6 +56,35 @@ Paths are under `snes-test-roms/` (higan's collection). byuu's tests pass with a
 | blargg spc_smp | all but "verify IPL ROM" | that sub-test CRCs Nintendo's IPL dump; our clean-room IPL can't pass it by design |
 | blargg spc_dsp6 | FAIL (in progress) | the APU branch is at 99/111 (merges with M5) |
 
+## PPU (M6)
+
+`scripts/peterlemon-ref.py` renders every PeterLemon ROM that ships a reference screenshot and
+scores it pixel by pixel. 58/85 match (>= 99.9%); those are pinned in `tests/golden.toml`.
+The others, with their cause:
+
+| ROM | Match | Cause |
+|---|---|---|
+| ControllerLatency, MonsterFarmJump, XBandKeyboard, MosaicMode3, MosaicMode5 | — | interactive: the reference was taken after input (mosaic verified with an R-button script) |
+| WaveHDMA, RotZoom, StarWars, Rings*, InterlaceScroll, InterlaceFont, WindowMultiHDMA | — | animated: the reference is another frame of the animation |
+| SPC700 ADC..SBC, CPUMSC | 99.2-99.8% | the reference shows a later stage of the same passing screen (MSC: after the reset STP asks for) |
+| HiColor1241DLair | 82% | the reference is 225 rows: a one-row capture offset |
+| HiColor64PerTileRowPseudoHiRes, mandrill/lenna/RGB-chart 64PerTileRowHiRes | 79-98% | references are 512x448 captures of a 224-line picture from an unknown emulator; half-pixel order and the sub-pixel colour-math variants were both tried and scored worse. Open: needs a hardware capture |
+| InterlaceMoogle, InterlaceSimpsonsHDMA | 97-98% | edge-only differences (InterlaceRPG and InterlaceMystHDMA match 100% with the same rule) |
+
+Interlaced Mode 5/6 doubles the BG's vertical resolution (Y = 2*line + field).
+
 ## Titles
 
-None yet: the commercial dumps haven't arrived.
+`tests/compat.toml`: commercial dumps from `MULBERRY_ROMS`, input scripts in `tests/inputs/`,
+reviewed checkpoints (screenshots in `docs/screenshots/m3`, `m6`).
+
+| Title | Result | Checked |
+|---|---|---|
+| Super Mario World (All-Stars + World cart) | PASS | title demo, message box, overworld, Yoshi's Island 1 gameplay (M3) |
+| F-Zero | PASS | attract race: Mode 1 sky/HUD over the Mode 7 track (M6) |
+| Super Metroid | PASS | Crateria landing: rain layer, colour-math fog (M6) |
+| A Link to the Past | PASS | iris window, lightning flash, rain + night darkening outside Link's house (M6) |
+| Trials of Mana (SD3) | PASS | character select in Mode 5 hi-res (M6) |
+| Tetris Attack | PASS | tutorial board in Mode 2, offset-per-tile (M6) |
+| Chrono Trigger, Final Fantasy III (VI) | audio | intro music: echo on (EON $FF, FIR feedback), no clipping, no crackle (spectrogram reviewed) (M5) |
+| Super Mario Kart, Yoshi's Island | boots | need DSP-1 / SuperFX (M8) |

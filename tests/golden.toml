@@ -175,3 +175,216 @@ path = "snes-test-roms/jonasquinn-test-roms/muldiv_tests/mul_timing.smc"
 frames = 600
 hash = "983119fb1bc35bb8"
 note = "screen: Passed (CRC of the per-cycle table)"
+
+# M6: PeterLemon renders that match the reference screenshot shipped beside each ROM
+# (scripts/peterlemon-ref.py: every pixel within 8/255 per channel)
+
+[[rom]]
+path = "PeterLemon/BANK/HiROMFastROM/BANKHiROMFastROM.sfc"
+frames = 180
+hash = "328de0b239539757"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/BANK/HiROMSlowROM/BANKHiROMSlowROM.sfc"
+frames = 180
+hash = "45e9441a3f61784d"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/BANK/LoROMFastROM/BANKLoROMFastROM.sfc"
+frames = 180
+hash = "e9e4d6bbb44e025c"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/BANK/LoROMSlowROM/BANKLoROMSlowROM.sfc"
+frames = 180
+hash = "d07f9d6143b9fb8a"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/BANK/WRAM/BANKWRAM.sfc"
+frames = 180
+hash = "33d87083b5fe7a34"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/BGMAP/8x8/2BPP/8x8BG1Map2BPP32x328PAL/8x8BG1Map2BPP32x328PAL.sfc"
+frames = 180
+hash = "438f35ba03fc77be"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/BGMAP/8x8/2BPP/8x8BG2Map2BPP32x328PAL/8x8BG2Map2BPP32x328PAL.sfc"
+frames = 180
+hash = "42cecd22544f87c5"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/BGMAP/8x8/2BPP/8x8BG3Map2BPP32x328PAL/8x8BG3Map2BPP32x328PAL.sfc"
+frames = 180
+hash = "42cecd22544f87c5"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/BGMAP/8x8/2BPP/8x8BG4Map2BPP32x328PAL/8x8BG4Map2BPP32x328PAL.sfc"
+frames = 180
+hash = "42cecd22544f87c5"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/BGMAP/8x8/4BPP/8x8BGMap4BPP32x328PAL/8x8BGMap4BPP32x328PAL.sfc"
+frames = 180
+hash = "3ff1e2f61cdb82b1"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/BGMAP/8x8/8BPP/TileFlip/8x8BGMapTileFlip.sfc"
+frames = 180
+hash = "0568f4441bbbb840"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/Blend/HiColor/HiColor3840/HiColor3840.sfc"
+frames = 180
+hash = "7d6c87567540969c"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/Blend/HiColor/HiColor575Myst/HiColor575Myst.sfc"
+frames = 180
+hash = "6e4511a517da1606"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/GreenSpace/GreenSpace.sfc"
+frames = 180
+hash = "8d4a26f0d908eb71"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/HiColor128PerTileRow.sfc"
+frames = 180
+hash = "e482e8d584bb75e7"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/TEST/DQ128PerTileRow.sfc"
+frames = 180
+hash = "f16d61fdd833bece"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/TEST/RGB_24bits_palette_color_test_chart128PerTileRow.sfc"
+frames = 180
+hash = "e482e8d584bb75e7"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/TEST/lenna128PerTileRow.sfc"
+frames = 180
+hash = "64662d758e533207"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/TEST/mandrill128PerTileRow.sfc"
+frames = 180
+hash = "9150c802be37658e"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/HiColor64PerTileRow.sfc"
+frames = 180
+hash = "39a9b0945e024431"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/TEST/DQ64PerTileRow.sfc"
+frames = 180
+hash = "5893fe3f9761d98a"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/TEST/RGB_24bits_palette_color_test_chart64PerTileRow.sfc"
+frames = 180
+hash = "39a9b0945e024431"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/TEST/lenna64PerTileRow.sfc"
+frames = 180
+hash = "467aa8b035140bac"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/TEST/mandrill64PerTileRow.sfc"
+frames = 180
+hash = "ffe7620a82bc61b8"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/Mode7HDMA/Mode7HDMA.sfc"
+frames = 180
+hash = "4cefad35e88f57f6"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/RedSpace9BitHDMA/RedSpace9BitHDMA.sfc"
+frames = 180
+hash = "1264e6971bee5e4d"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/RedSpaceHDMA/RedSpaceHDMA.sfc"
+frames = 180
+hash = "e80b539e5c2de22f"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/HDMA/RedSpaceIndirectHDMA/RedSpaceIndirectHDMA.sfc"
+frames = 180
+hash = "e80b539e5c2de22f"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/Interlace/InterlaceMystHDMA/InterlaceMystHDMA.sfc"
+frames = 180
+hash = "e8d8e5cda0cf02d3"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/Interlace/InterlaceRPG/InterlaceRPG.sfc"
+frames = 180
+hash = "a2cae0a038a88d61"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/Mode7/Perspective/Perspective.sfc"
+frames = 180
+hash = "35da04c1a95cb6ce"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/Rings/Rings.sfc"
+frames = 180
+hash = "99fe81abfa83c9d7"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PPU/Window/WindowHDMA/WindowHDMA.sfc"
+frames = 180
+hash = "eccb46299a9ca6b3"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PlotLine/Mode7/PlotLineMode7.sfc"
+frames = 180
+hash = "bf6e0344555bcab1"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/PlotPixel/Mode7/PlotPixelMode7.sfc"
+frames = 180
+hash = "cb63f777e0845454"
+note = "matches the reference screenshot (100.00%)"
