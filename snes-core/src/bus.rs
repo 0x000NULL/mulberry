@@ -72,8 +72,10 @@ pub struct Bus {
     rdmpy: u16,
     alu_steps: u8,
     alu_div: bool,
-    alu_a: u32,
-    alu_b: u32,
+    alu_wait: bool,
+    alu_reload: bool,
+    /// The multiplier's left shifter / the divider's right shifter.
+    alu_shift: u32,
     // Interrupt latches
     nmi_edge: bool,
     nmi_latched: bool,
@@ -130,8 +132,9 @@ impl Bus {
             rdmpy: 0,
             alu_steps: 0,
             alu_div: false,
-            alu_a: 0,
-            alu_b: 0,
+            alu_shift: 0,
+            alu_wait: false,
+            alu_reload: false,
             nmi_edge: false,
             nmi_latched: false,
             irq_latched: false,
@@ -325,26 +328,40 @@ impl Bus {
 
     // ---- multiplier / divider ----------------------------------------------------------
 
-    /// One CPU cycle of the multiplier/divider (it works one bit per cycle).
+    /// One CPU cycle of the multiplier/divider: one bit per cycle, results visible as they
+    /// form (tested behaviour from the muldiv_tests notes: multiply starts with RDDIV = B:A and
+    /// shifts it right, adding the left-shifted B when bit 0 is set; divide starts with
+    /// RDMPY = WRDIV and shifts RDDIV left, subtracting B<<15>>step when it fits).
     #[inline]
     fn alu_step(&mut self) {
         if self.alu_steps == 0 {
             return;
         }
+        if self.alu_wait {
+            // The cycle after the starting write does no step (mul_timing / div_timing: at
+            // CLK n, n steps are done).
+            self.alu_wait = false;
+            return;
+        }
         if self.alu_div {
-            // Restoring division, quotient bit 15 first.
-            let i = (self.alu_steps - 1) as u32;
-            let d = self.alu_b << i;
-            if self.alu_a >= d {
-                self.alu_a -= d;
-                self.rddiv |= 1 << i;
+            self.rddiv <<= 1;
+            if self.rdmpy as u32 >= self.alu_shift {
+                self.rdmpy = (self.rdmpy as u32 - self.alu_shift) as u16;
+                self.rddiv |= 1;
             }
-            self.rdmpy = self.alu_a as u16;
+            self.alu_shift >>= 1;
+            if self.alu_reload {
+                // A WRDIVB write mid-division reloads RDMPY one cycle late, after this step
+                // (div_behavior #6-#8 pin the position together with the start delay).
+                self.alu_reload = false;
+                self.rdmpy = self.wrdiv;
+            }
         } else {
-            let i = 8 - self.alu_steps as u32;
-            if self.alu_b & (1 << i) != 0 {
-                self.rdmpy = self.rdmpy.wrapping_add((self.alu_a << i) as u16);
+            if self.rddiv & 1 != 0 {
+                self.rdmpy = self.rdmpy.wrapping_add(self.alu_shift as u16);
             }
+            self.alu_shift <<= 1;
+            self.rddiv >>= 1;
         }
         self.alu_steps -= 1;
     }
@@ -525,21 +542,32 @@ impl Bus {
             }
             0x4202 => self.wrmpya = v,
             0x4203 => {
+                // Clears RDMPY even mid-operation; starts only if idle (the value is ignored
+                // otherwise).
                 self.rdmpy = 0;
-                self.alu_a = self.wrmpya as u32;
-                self.alu_b = v as u32;
-                self.alu_div = false;
-                self.alu_steps = 8;
+                if self.alu_steps == 0 {
+                    self.rddiv = (v as u16) << 8 | self.wrmpya as u16;
+                    self.alu_shift = v as u32;
+                    self.alu_div = false;
+                    self.alu_steps = 8;
+                    self.alu_wait = true;
+                }
             }
             0x4204 => self.wrdiv = (self.wrdiv & 0xFF00) | v as u16,
             0x4205 => self.wrdiv = (self.wrdiv & 0x00FF) | (v as u16) << 8,
             0x4206 => {
-                self.rddiv = 0;
-                self.alu_a = self.wrdiv as u32;
-                self.alu_b = v as u32;
-                self.rdmpy = self.wrdiv;
-                self.alu_div = true;
-                self.alu_steps = 16;
+                // Reloads RDMPY from WRDIV even mid-operation; starts only if idle.
+                if self.alu_steps != 0 && self.alu_div {
+                    self.alu_reload = true;
+                } else {
+                    self.rdmpy = self.wrdiv;
+                }
+                if self.alu_steps == 0 {
+                    self.alu_shift = (v as u32) << 15;
+                    self.alu_div = true;
+                    self.alu_steps = 16;
+                    self.alu_wait = true;
+                }
             }
             0x4207 => {
                 self.htime = (self.htime & 0x100) | v as u16;
