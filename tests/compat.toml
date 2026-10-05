@@ -102,3 +102,18 @@ input = "starfox-training.toml"
 # M8 SuperFX (GSU-1): 1800 the intro (polygon station, planet, fighters); 3450 Controls;
 # 4000 / 4600 Training (Arwing, wingmen, buildings, rings, comm portraits).
 checkpoints = [[1800, "bc2dfeefea612994"], [3450, "55211c6bd9baa4fe"], [4000, "8a718090404dedd7"], [4600, "f83e549b4a8e7629"]]
+
+[[title]]
+name = "Star Ocean"
+path = "Star Ocean (Japan).sfc"
+input = "star-ocean-new-game.toml"
+# M8 S-DD1: every graphic below is decompressed in the DMA path. 200 the Enix logo; 1000 the
+# title over the starfield; 1600 the title menu; 1900 name entry (Ratix's portrait, the kana
+# grid, the translucent logo); 3400 the opening ("A tri-Ace creation").
+checkpoints = [
+  [200, "993b5e2c78fb5744"],
+  [1000, "937d401302fa53c3"],
+  [1600, "02e2cb41db5c7b6a"],
+  [1900, "8184015890d13bdd"],
+  [3400, "c38ebbf02d50be76"],
+]

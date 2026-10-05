@@ -1,0 +1,18 @@
+# Star Ocean (S-DD1): the Enix / DUET logos and the title, New Game, accept the default name
+# (おわり), then the opening (tri-Ace / DUET / VSS logos, "A tri-Ace creation" in space).
+[[step]]
+at = 1500
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1700
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2000
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2200
+buttons = ["A"]
+frames = 4

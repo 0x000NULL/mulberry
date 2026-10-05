@@ -3,12 +3,13 @@
 //! level with the master clock (catch-up on each cartridge access and every scanline), and ORs
 //! its IRQ into the CPU's.
 //!
-//! Each chip is a variant here and a module beside this one. SuperFX and SA-1 are LLE (they
-//! have no internal ROM); DSP-n and friends are HLE from documented behaviour - never a
+//! Each chip is a variant here and a module beside this one. SuperFX, SA-1 and S-DD1 are LLE
+//! (they have no internal ROM); DSP-n and friends are HLE from documented behaviour - never a
 //! firmware dump.
 
 pub mod dsp1;
 pub mod sa1;
+pub mod sdd1;
 pub mod superfx;
 
 use crate::cart::{Chip, DspKind, Header};
@@ -22,6 +23,8 @@ pub enum Coproc {
     Sa1(Box<sa1::Sa1>),
     /// DSP-1 / DSP-1B, HLE (`dsp1`).
     Dsp1(Box<dsp1::Dsp1>),
+    /// S-DD1: ROM banking + decompression in the DMA path (`sdd1`).
+    Sdd1(Box<sdd1::Sdd1>),
 }
 
 impl Coproc {
@@ -29,6 +32,9 @@ impl Coproc {
     pub fn for_header(header: &Header) -> Coproc {
         if header.has_chip(Chip::Sa1) {
             return Coproc::Sa1(Box::default());
+        }
+        if header.has_chip(Chip::Sdd1) {
+            return Coproc::Sdd1(Box::default());
         }
         if header.has_chip(Chip::SuperFx) {
             return Coproc::SuperFx(Box::default());
@@ -52,6 +58,7 @@ impl Coproc {
             Coproc::SuperFx(g) => g.cpu_read(addr, rom, sram),
             Coproc::Sa1(s) => s.snes_read(addr, rom, sram),
             Coproc::Dsp1(d) => d.read(addr),
+            Coproc::Sdd1(d) => d.read(addr, rom),
         }
     }
 
@@ -63,6 +70,7 @@ impl Coproc {
             Coproc::SuperFx(g) => g.cpu_write(addr, value, rom, sram),
             Coproc::Sa1(s) => s.snes_write(addr, value, rom, sram),
             Coproc::Dsp1(d) => d.write(addr, value),
+            Coproc::Sdd1(d) => d.write(addr, value),
         }
     }
 
@@ -70,7 +78,7 @@ impl Coproc {
     #[inline]
     pub fn sync(&mut self, clock: u64, rom: &[u8], sram: &mut [u8]) {
         match self {
-            Coproc::None | Coproc::Dsp1(_) => {}
+            Coproc::None | Coproc::Dsp1(_) | Coproc::Sdd1(_) => {}
             Coproc::SuperFx(g) => g.sync(clock, rom, sram),
             Coproc::Sa1(s) => s.sync(clock, rom, sram),
         }
@@ -80,9 +88,26 @@ impl Coproc {
     #[inline]
     pub fn irq(&self) -> bool {
         match self {
-            Coproc::None | Coproc::Dsp1(_) => false,
+            Coproc::None | Coproc::Dsp1(_) | Coproc::Sdd1(_) => false,
             Coproc::SuperFx(g) => g.irq(),
             Coproc::Sa1(s) => s.snes_irq(),
+        }
+    }
+
+    /// The bus is reading the A-bus byte of general-purpose DMA channel `ch` (`Some`), or has
+    /// finished that read (`None`). Only the S-DD1 cares: it decompresses inside DMA.
+    #[inline]
+    pub fn set_dma(&mut self, channel: Option<u8>) {
+        if let Coproc::Sdd1(d) = self {
+            d.set_dma(channel);
+        }
+    }
+
+    /// General-purpose DMA channel `ch` finished (or was cancelled by HDMA).
+    #[inline]
+    pub fn dma_end(&mut self, ch: u8) {
+        if let Coproc::Sdd1(d) = self {
+            d.dma_end(ch);
         }
     }
 
@@ -92,6 +117,7 @@ impl Coproc {
             Coproc::SuperFx(g) => g.reset(),
             Coproc::Sa1(s) => s.reset(),
             Coproc::Dsp1(d) => d.reset(),
+            Coproc::Sdd1(d) => d.reset(),
         }
     }
 }
