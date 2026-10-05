@@ -23,7 +23,9 @@ follows cputest:
    the low address's page; the suite reads it linearly (cputest tests 0024, 0027). Source:
    gilyon's README / forum post, which report it as a behaviour found with these ROMs that "all
    major emulators had not implemented" - i.e. observed against hardware, though neither text
-   states the test setup explicitly.
+   states the test setup explicitly. Unconfirmed on hardware by us: a hardware capture of this
+   case is what would settle it. (SST 65816 is generated from a software reference model,
+   not hardware captures.)
 2. Emulation-mode JSR (a,x) with S = $0100 pushes linearly ($0100, $00FF) and forces SH back
    after; the suite wraps the pushes inside page 1 (cputest 0277). cputest treats this as
    documented behaviour (it isn't in its list of undocumented ones): JSR (a,x) is one of the
