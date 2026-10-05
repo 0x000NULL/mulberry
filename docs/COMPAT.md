@@ -55,7 +55,7 @@ Paths are under `snes-test-roms/` (higan's collection). byuu's tests pass with a
 | Sour dma_irq_test | PASS | 19/19 rows; DMA starts one CPU cycle after the $420B write; CLI/SEI act one instruction late |
 | muldiv_tests div/mul behavior + timing | PASS | the hardware algorithm one bit per CPU cycle, one-cycle start delay |
 | byuu snestest_082506 test_hdma | FAIL (#1) | last OPHCT latch reads $BA, hardware $BB (one dot). DAS/A2A/NTRL and the first latch match; a 2-clock latch lag fixes it but breaks test_irq/test_nmi's calibration. Sub-dot HDMA-init timing |
-| byuu test_hdmatiming | FAIL | 4/12 rows exact (transfer and indirect costs), the rest within ±1-2 dots, "position 2" 14 dots: HDMA runs mid-CPU-cycle; running it at the cycle edge with 8-clock alignment + CPU resync was tried and was worse. Open: the CPU/HDMA sync points |
+| byuu test_hdmatiming | FAIL | 4/12 rows exact (transfer and indirect costs), the rest within Â±1-2 dots, "position 2" 14 dots: HDMA runs mid-CPU-cycle; running it at the cycle edge with 8-clock alignment + CPU resync was tried and was worse. Open: the CPU/HDMA sync points |
 | test_irqb (disassembly) | FAIL (#5) | #1-#4 pass (incl. IRQ pushes latching through $4201). #5 executes from the APU ports / $2180: the handler's log lands one byte early, i.e. hardware makes one more $2180 read. Hypothesis: the interrupt entry's second dummy cycle is a real read on the 5A22, or the IRQ hits one instruction later |
 | test_hdmasync, test_dot_timing, test_vram_timing, test_oam | not scored | menu programs with no pass/fail screen |
 | Sour timing_test, op_timing_test; SnesSpeedTest | not scored yet | print measured values; reference screenshots exist for SnesSpeedTest (compare in M7) |
@@ -84,7 +84,7 @@ Paths are under `snes-test-roms/` (higan's collection). byuu's tests pass with a
 |---|---|---|---|
 | SuperFX GSU-1 / GSU-2 | Star Fox (Rev 2), Yoshi's Island (Rev 1) | PASS | PeterLemon GSU 31/31; caches' timing approximate |
 | SA-1 | Kirby Super Star, Super Mario RPG | PASS | absindx RAM protection 222/222; bus contention fitted to SnesSpeedTest; the SA-1's extra jump cycle on its 16-bit ROM bus isn't modelled (WRAM/ROM 10.74 vs 10.06 MHz) |
-| DSP-1 (HLE) | Super Mario Kart | PASS | exact maths instead of the chip's tables (low bits can differ); Pilotwings see Titles |
+| DSP-1 (HLE) | Super Mario Kart, Pilotwings | PASS | exact maths instead of the chip's tables (low bits can differ). Attitude axes: theta yaw about U, psi pitch about L (+ = nose up), phi roll about F; the manual's figure was read the other way first. The psi/phi assignment follows Pilotwings' flight model (pitch feedback), the theta/phi signs are the only stable pair of four; 2I = raw word / 2 per the manual's data types. Polar (1Ch) keeps the manual's printed axes: no game seen using it |
 | S-DD1 | Star Ocean | PASS | decompressor per fullsnes; Street Fighter Alpha 2 untested (no dump) |
 | SPC7110 + RTC-4513 | Momotarou Dentetsu Happy, Super Power League 4, Tengai Makyou Zero | PASS | the carts' built-in "SPC7110 CHECK PROGRAM" passes (RTC included). Factory signature: retail carts shipped with "SPC7110 CHECK OK" in SRAM $1FF0-$1FFF, and the games run the self-test without it; blank SRAM (all $FF, no save loaded) gets the signature on first access - a property of every SPC7110 board, not a per-game hack. Inferred (not in fullsnes): any $4811-$4818 write arms the direct port; $4800 reads 0 until a decompression starts. Decompression / maths / RTC are instant (no busy time). Tengai's own title menu wasn't reached (its checkpoints are attract scenes) |
 
@@ -96,8 +96,8 @@ The others, with their cause:
 
 | ROM | Match | Cause |
 |---|---|---|
-| ControllerLatency, MonsterFarmJump, XBandKeyboard, MosaicMode3, MosaicMode5 | — | interactive: the reference was taken after input (mosaic verified with an R-button script) |
-| WaveHDMA, RotZoom, StarWars, Rings*, InterlaceScroll, InterlaceFont, WindowMultiHDMA | — | animated: the reference is another frame of the animation |
+| ControllerLatency, MonsterFarmJump, XBandKeyboard, MosaicMode3, MosaicMode5 | â€” | interactive: the reference was taken after input (mosaic verified with an R-button script) |
+| WaveHDMA, RotZoom, StarWars, Rings*, InterlaceScroll, InterlaceFont, WindowMultiHDMA | â€” | animated: the reference is another frame of the animation |
 | SPC700 ADC..SBC, CPUMSC | 99.2-99.8% | the reference shows a later stage of the same passing screen (MSC: after the reset STP asks for) |
 | HiColor1241DLair | 82% | the reference is 225 rows: a one-row capture offset |
 | HiColor64PerTileRowPseudoHiRes, mandrill/lenna/RGB-chart 64PerTileRowHiRes | 79-98% | references are 512x448 captures of a 224-line picture from an unknown emulator; half-pixel order and the sub-pixel colour-math variants were both tried and scored worse. Open: needs a hardware capture |
@@ -121,7 +121,7 @@ reviewed checkpoints (screenshots in `docs/screenshots/m3`, `m6`).
 | Chrono Trigger, Final Fantasy III (VI) | audio | intro music: echo on (EON $FF, FIR feedback), no clipping, no crackle (spectrogram reviewed) (M5) |
 | Yoshi's Island | PASS | SuperFX (GSU-2): title, cutscene, 1-1 (M8) |
 | Super Mario Kart | PASS | DSP-1 HLE: title, cup select, Mario Circuit 1 start grid, map, first corner (M8) |
-| Pilotwings | boots (demo diverges, by design) | DSP-1. Title and play with live input. The attract DEMO FLIGHT replays recorded inputs through physics fed by DSP-1 results, and diverges (the rocketbelt climbs past its 630 ft limit and hovers over the sea): the real DSP1/1A rounds through its internal sin/cos, 1/x and sqrt tables (and has the 28h bug fullsnes mentions), which are undocumented outside the chip's data ROM, so a clean-room HLE can't reproduce them. Not a bug to chase (docs/CLEAN-ROOM.md). Lessons with live input: to be verified |
+| Pilotwings | PASS (lesson), demo differs | DSP-1. Light Plane Lesson 1 flown with live input (tests/inputs/pilotwings-lesson1.toml): the plane follows the glide path hands-off, turns where it banks, and lands - "LANDING OK", Angle 20/20 - pinned in compat.toml. Until 2026-10-05 the DSP-1 Attitude / Objective / Subjective model had psi and phi on swapped axes and the 2I scale inverted, and the plane pitched up and rolled into circles with no input; that, not table rounding, was most of the attract-demo divergence. The attract DEMO FLIGHT may still drift: it replays recorded inputs, so any low-bit difference from the chip's internal sin/cos, 1/x and sqrt tables (undocumented outside its data ROM, not reproduced: docs/CLEAN-ROOM.md) compounds. Other lessons (rocketbelt, skydiving, hang glider) not yet flown |
 | DSP-1 program version (2Fh) | rule | 0100h (DSP1/1A) on LoROM boards, 0101h (DSP1B) on HiROM boards, derived from the header's mapping per fullsnes "DSP Mapping" (no title check). Exception: Super Mario Kart also shipped on an early DSP1 HiROM board the header can't tell apart; it reports DSP1B |
 | Kirby Super Star | PASS | SA-1: Spring Breeze card, story cutscene, copy-ability tutorial (M8) |
 | Super Mario RPG | PASS | SA-1: the opening (garden, HELP!, Mario on the path to Bowser's Keep) (M8) |

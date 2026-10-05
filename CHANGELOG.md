@@ -5,8 +5,12 @@
 - SA-1 support (a second 65816 at 10.74 MHz with I-RAM, BW-RAM and its bitmap view, the Super
   MMC, maths, timer, DMA and character conversion): Super Mario RPG and Kirby Super Star run.
   absindx's hardware-verified SA-1 RAM protection test passes (222/222).
+- S-DD1 (Star Ocean) and SPC7110 with its real-time clock (Momotarou Dentetsu Happy, Super Power
+  League 4, Tengai Makyou Zero).
+- DSP-1: Pilotwings flies. Its 3D attitude commands had the pitch and roll axes and a scale
+  factor wrong, so the plane rolled off on its own; Light Plane Lesson 1 now lands "LANDING OK".
 
-## v0.1.1 — 2026-10-05
+## v0.1.1 â€” 2026-10-05
 
 - DSP-1 support (high-level emulation from Nintendo's documentation, no firmware dump):
   Super Mario Kart plays. Pilotwings uses the same chip but hasn't been tested yet.

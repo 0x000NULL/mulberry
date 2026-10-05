@@ -287,22 +287,29 @@ pub fn run(op: u8, p: &[i16], att: &mut [[[f64; 3]; 3]; 3], proj: &mut Projectio
         0x0A | 0x1A => proj.raster(p[0]).map(|v| v as u16).to_vec(),
         0x06 => proj.project(p).map(|v| v as u16).to_vec(),
         0x0E => proj.target(p).map(|v| v as u16).to_vec(),
-        // 5.5.1 Attitude: m [T], theta (Z), psi (X), phi (Y) -> matrix A/B/C (equation 5-9:
-        // the transposed rotations, applied phi about Y, psi about X, theta about Z).
+        // 5.5.1 Attitude: m [T], theta, psi, phi -> matrix A/B/C (equation 5-9: transposed
+        // rotations, applied phi, then psi, then theta). In the body frame (F, L, U) that
+        // Objective / Subjective use, theta is yaw about U, psi pitch about L (positive = nose
+        // up) and phi roll about F. Our reading of the manual's figure had put psi on the
+        // F axis and phi on L; Pilotwings shows otherwise: with psi as roll its flight model
+        // has no pitch feedback and the plane rolls off on its own. The theta and phi signs are
+        // the only pair under which its plane turns where it banks and stays stable (the other
+        // three diverge). docs/COMPAT.md, Pilotwings.
         0x01 | 0x11 | 0x21 => {
             let m = t(p[0]);
-            let r = mul(mul(transpose(rot_y(angle(p[3]))), transpose(rot_x(angle(p[2])))), transpose(rot_z(angle(p[1]))));
+            let r = mul(mul(transpose(rot_x(angle(p[3]))), transpose(rot_y(-angle(p[2])))), transpose(rot_z(-angle(p[1]))));
             att[matrix] = r.map(|row| row.map(|v| v * m));
             Vec::new()
         }
         // 5.5.2 Objective: (x, y, z) M^-1 = (F, L, U) [2I]; M^-1 is the transpose (the manual).
+        // 2I is the raw word = the value x 2 (the data types above).
         0x0D | 0x1D | 0x2D => {
             let v = vm([p[0] as f64, p[1] as f64, p[2] as f64], transpose(att[matrix]));
-            v.map(|x| word(x / 2.0)).to_vec()
+            v.map(|x| word(x * 2.0)).to_vec()
         }
-        // 5.5.3 Subjective: (F, L, U) [2I] M = (X, Y, Z) [I].
+        // 5.5.3 Subjective: (F, L, U) [2I] M = (X, Y, Z) [I]: the value is the raw word / 2.
         0x03 | 0x13 | 0x23 => {
-            let v = vm([p[0] as f64 * 2.0, p[1] as f64 * 2.0, p[2] as f64 * 2.0], att[matrix]);
+            let v = vm([p[0] as f64 / 2.0, p[1] as f64 / 2.0, p[2] as f64 / 2.0], att[matrix]);
             v.map(word).to_vec()
         }
         // 5.5.4 Scalar: S = x Mfx + y Mfy + z Mfz (the forward row).

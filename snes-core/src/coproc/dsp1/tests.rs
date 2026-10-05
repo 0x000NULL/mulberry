@@ -141,19 +141,31 @@ fn rotate_and_polar() {
 #[test]
 fn attitude_objective_subjective_scalar() {
     let mut p = Port::new();
-    // Attitude A with m = 0.5 and theta = 90 deg: M = 0.5 Rz'(90) = 0.5 [[0, 1, 0], [-1, 0, 0],
-    // [0, 0, 1]].
+    // Attitude A with m = 0.5 and theta = 90 deg: M = 0.5 [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+    // (the forward axis yaws onto -y).
     assert!(p.run(0x01, &[0x4000, deg(90.0), 0, 0], 0).is_empty());
-    // Subjective: (F, L, U) [2I] = (50, 0, 0) -> true (100, 0, 0); x M = (0, 50, 0).
-    assert_eq!(p.run(0x03, &[50, 0, 0], 3), vec![0, 50, 0]);
-    // Objective: (x, y, z) M^T: (0, 100, 0) M^T = (0.5 x 100, 0, 0) = (50, 0, 0) as 2I = 25.
-    assert_eq!(p.run(0x0D, &[0, 100, 0], 3), vec![25, 0, 0]);
-    // Scalar with the forward row (0, 0.5, 0): (10, 200, 30) -> 100.
-    assert_eq!(p.run(0x0B, &[10, 200, 30], 1), vec![100]);
+    // Subjective: (F, L, U) [2I] = 100 -> true (50, 0, 0); x M = (0, -25, 0).
+    assert_eq!(p.run(0x03, &[100, 0, 0], 3), vec![0, -25, 0]);
+    // Objective: (0, 100, 0) M^T = (-50, 0, 0), as 2I = -100.
+    assert_eq!(p.run(0x0D, &[0, 100, 0], 3), vec![-100, 0, 0]);
+    // Scalar with the forward row (0, -0.5, 0): (10, 200, 30) -> -100.
+    assert_eq!(p.run(0x0B, &[10, 200, 30], 1), vec![-100]);
     // Matrices B and C are separate.
     assert!(p.run(0x11, &[0x7FFF, 0, 0, 0], 0).is_empty());
     assert_eq!(p.run(0x1B, &[100, 0, 0], 1), vec![100]);
-    assert_eq!(p.run(0x0B, &[10, 200, 30], 1), vec![100]);
+    assert_eq!(p.run(0x0B, &[10, 200, 30], 1), vec![-100]);
+}
+
+#[test]
+fn attitude_axes() {
+    let mut p = Port::new();
+    // psi pitches: +90 deg turns the forward axis up.
+    assert!(p.run(0x01, &[0x7FFF, 0, deg(90.0), 0], 0).is_empty());
+    assert_eq!(p.run(0x03, &[200, 0, 0], 3), vec![0, 0, 100]);
+    // phi rolls about the forward axis: +90 deg turns the left axis up.
+    assert!(p.run(0x01, &[0x7FFF, 0, 0, deg(90.0)], 0).is_empty());
+    assert_eq!(p.run(0x03, &[0, 200, 0], 3), vec![0, 0, 100]);
+    assert_eq!(p.run(0x03, &[200, 0, 0], 3), vec![100, 0, 0]);
 }
 
 #[test]

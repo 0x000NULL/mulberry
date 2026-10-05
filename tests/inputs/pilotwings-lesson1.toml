@@ -1,0 +1,41 @@
+# Pilotwings: Start, the Flight Club intro, Light Plane, Lesson 1 ("Follow the green glide path,
+# then land on the runway"). The plane flies itself down the glide path (no stick input); a flare
+# (nose up) at 10 ft, the throttle down over the runway, then the brake: LANDING OK.
+# Every frame of the flight runs through the DSP-1 (Attitude / Gyrate / Objective / Subjective
+# drive the flight model, Parameter / Raster / Project the view).
+[[step]]
+at = 1250
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1600
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1750
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1900
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 2050
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 2250
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 10950
+buttons = ["DOWN"]
+frames = 15
+[[step]]
+at = 11600
+buttons = ["B"]
+frames = 60
+[[step]]
+at = 11800
+buttons = ["B"]
+frames = 900

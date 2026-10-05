@@ -110,7 +110,7 @@ pub struct Dsp1 {
 /// board is DSP1/DSP1A, and DSP1B came with the later HiROM MAD-2 boards. Super Mario Kart also
 /// shipped on an early DSP1 HiROM board the header can't tell apart; HiROM reports DSP1B.
 /// Only 2Fh's answer depends on this: the maths is the same model either way (no table-exact
-/// DSP1 behaviour: docs/COMPAT.md, Pilotwings).
+/// DSP1 behaviour: docs/COMPAT.md, DSP-1).
 fn program_version(header: &Header) -> u16 {
     if header.mapping == crate::cart::Mapping::HiRom { 0x0101 } else { 0x0100 }
 }

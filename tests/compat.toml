@@ -145,3 +145,20 @@ path = "Tengai Makyou Zero (Japan).sfc"
 # M8 SPC7110 + RTC-4513: the attract sequence with no input, under the "Far East of Eden ZERO"
 # logo: 600 the temple gate, 2700 the battle scene, 3000 a dialogue box, 3300 the field map.
 checkpoints = [[600, "ca6be62eca09d241"], [2700, "9ea3616ec886f147"], [3000, "333305131a90182a"], [3300, "528f08a7b3729897"]]
+
+[[title]]
+name = "Pilotwings"
+path = "Pilotwings (USA).sfc"
+input = "pilotwings-lesson1.toml"
+# M8 DSP-1: Light Plane Lesson 1 flown with live input. 2600 the start of the flight; 6000 on the
+# glide path toward the runway; 11450 floating over the threshold after the flare; 11850 rolling
+# out on the runway; 12000 LANDING OK; 12400 the score (Angle 20/20). The attract demo diverges
+# (docs/COMPAT.md).
+checkpoints = [
+  [2600, "73e72a846d32f1b3"],
+  [6000, "9f5f95b0ad5c0394"],
+  [11450, "57f8a49ec8d96323"],
+  [11850, "909dcd396416f997"],
+  [12000, "385205dd9a8832eb"],
+  [12400, "fa46d36eeb64a05f"],
+]
