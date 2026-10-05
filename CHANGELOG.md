@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `snes-ffi`: the C ABI for the Fruit Basket iOS app (fruit-basket-ios `docs/CORE-ABI.md` v1.1,
+  `fb_snes_*`), an rlib on snes-core alone. All of v1.0 (RGBA8888 frames, 48 kHz audio resampled
+  from the S-DSP's 32 kHz in a 200 ms ring, save states, battery SRAM, NULL- and panic-safe) plus
+  v1.1: `abi_minor` 1, X/Y on input bits 10/11, `display` (base 256x224, 239 PAL; max 512x478;
+  TV pixel aspect 8/7; variable size), `frame_size` with a framebuffer pointer that never moves,
+  and `cart_chip`. Builds for `aarch64-apple-ios` and `aarch64-apple-ios-sim` (checked in CI).
 - M0: workspace (snes-core, snes-test, snes-frontend), scored cartridge header detection
   (LoROM, HiROM, ExHiROM, SA-1, SuperFX, S-DD1, SPC7110, copier headers), the memory map and
   master-clock bus, the headless runner (`mulberry --headless --frames N --dump-screen`).
