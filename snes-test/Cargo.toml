@@ -1,0 +1,28 @@
+[package]
+name = "snes-test"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "Mulberry's headless harness for snes-core: run a ROM N frames, hash the frame, check test-ROM results, run the SingleStepTests suites."
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "snes-test"
+path = "src/main.rs"
+
+[dependencies]
+snes-core = { path = "../snes-core", features = ["savestate"] }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+zip = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+png = "0.18"
+
+[dev-dependencies]
+serde_json = "1"
