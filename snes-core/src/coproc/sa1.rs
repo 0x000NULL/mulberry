@@ -725,7 +725,7 @@ impl CpuBus for Sa1Bus<'_> {
         }
         // ROM is shared by time-slicing: while the SNES CPU reads it, an SA-1 ROM access takes
         // a whole 5.37 MHz cycle (SnesSpeedTest README, note 2).
-        st.clock += if bwram { 4 } else if contended { 4 } else { 2 };
+        st.clock += if bwram || contended { 4 } else { 2 };
         if let Some(v) = v {
             st.mdr = v;
             return v;
