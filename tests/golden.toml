@@ -388,3 +388,336 @@ path = "PeterLemon/PlotPixel/Mode7/PlotPixelMode7.sfc"
 frames = 180
 hash = "cb63f777e0845454"
 note = "matches the reference screenshot (100.00%)"
+
+# M8 SuperFX: PeterLemon CHIP/GSU (instruction tests + 2/4/8bpp PLOT demos), each matching the
+# reference screenshot beside it (scripts/peterlemon-ref.py --gsu)
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/2BPP/FillPoly/256x128/GSU2BPP256x128FillPoly.sfc"
+frames = 180
+hash = "adaa31e0d145ceeb"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/2BPP/FillPoly/256x160/GSU2BPP256x160FillPoly.sfc"
+frames = 180
+hash = "5e38722ff23b59e3"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/2BPP/FillPoly/256x192/GSU2BPP256x192FillPoly.sfc"
+frames = 180
+hash = "077d6464cd087b05"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotLine/256x128/GSU2BPP256x128PlotLine.sfc"
+frames = 180
+hash = "a764d2021a8fb343"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotLine/256x160/GSU2BPP256x160PlotLine.sfc"
+frames = 180
+hash = "7bb8f7fd132753e1"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotLine/256x192/GSU2BPP256x192PlotLine.sfc"
+frames = 180
+hash = "3e28d36e9c52b4dc"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotPixel/256x128/GSU2BPP256x128PlotPixel.sfc"
+frames = 180
+hash = "6809eef4d12c531f"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotPixel/256x160/GSU2BPP256x160PlotPixel.sfc"
+frames = 180
+hash = "987b400ac8abd4bc"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/4BPP/FillPoly/256x128/GSU4BPP256x128FillPoly.sfc"
+frames = 180
+hash = "adaa31e0d145ceeb"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/4BPP/FillPoly/256x160/GSU4BPP256x160FillPoly.sfc"
+frames = 180
+hash = "5e38722ff23b59e3"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/4BPP/FillPoly/256x192/GSU4BPP256x192FillPoly.sfc"
+frames = 180
+hash = "077d6464cd087b05"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotLine/256x128/GSU4BPP256x128PlotLine.sfc"
+frames = 180
+hash = "a764d2021a8fb343"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotLine/256x160/GSU4BPP256x160PlotLine.sfc"
+frames = 180
+hash = "7bb8f7fd132753e1"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotLine/256x192/GSU4BPP256x192PlotLine.sfc"
+frames = 180
+hash = "3e28d36e9c52b4dc"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotPixel/256x128/GSU4BPP256x128PlotPixel.sfc"
+frames = 180
+hash = "6809eef4d12c531f"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotPixel/256x160/GSU4BPP256x160PlotPixel.sfc"
+frames = 180
+hash = "987b400ac8abd4bc"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/8BPP/FillPoly/256x128/GSU8BPP256x128FillPoly.sfc"
+frames = 180
+hash = "adaa31e0d145ceeb"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/8BPP/FillPoly/256x160/GSU8BPP256x160FillPoly.sfc"
+frames = 180
+hash = "5e38722ff23b59e3"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/8BPP/FillPoly/256x192/GSU8BPP256x192FillPoly.sfc"
+frames = 180
+hash = "077d6464cd087b05"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotLine/256x128/GSU8BPP256x128PlotLine.sfc"
+frames = 180
+hash = "a764d2021a8fb343"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotLine/256x160/GSU8BPP256x160PlotLine.sfc"
+frames = 180
+hash = "7bb8f7fd132753e1"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotLine/256x192/GSU8BPP256x192PlotLine.sfc"
+frames = 180
+hash = "3e28d36e9c52b4dc"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotPixel/256x128/GSU8BPP256x128PlotPixel.sfc"
+frames = 180
+hash = "6809eef4d12c531f"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotPixel/256x160/GSU8BPP256x160PlotPixel.sfc"
+frames = 180
+hash = "987b400ac8abd4bc"
+note = "matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ADC/GSUADC.sfc"
+frames = 180
+hash = "6f317cc2cca2f62d"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ADD/GSUADD.sfc"
+frames = 180
+hash = "42238e3748992275"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/AND/GSUAND.sfc"
+frames = 180
+hash = "21d08d6ef8b8e658"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ASR/GSUASR.sfc"
+frames = 180
+hash = "7be699b8830a1289"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/BIC/GSUBIC.sfc"
+frames = 180
+hash = "ffbba42ba4f9acac"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/CACHEINJECT/GSUCACHEINJECT.sfc"
+frames = 180
+hash = "d31b3f28f958dffc"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/CMP/GSUCMP.sfc"
+frames = 180
+hash = "c941a45201b042b9"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/DEC/GSUDEC.sfc"
+frames = 180
+hash = "60f820d9cbf69798"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/DIV2/GSUDIV2.sfc"
+frames = 180
+hash = "19bca90dfa7724fe"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/FMULT/GSUFMULT.sfc"
+frames = 180
+hash = "6c2062e928e1b83f"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/HIB/GSUHIB.sfc"
+frames = 180
+hash = "1453873257a4fcbf"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/IBT/GSUIBT.sfc"
+frames = 180
+hash = "03577150f1d73073"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/INC/GSUINC.sfc"
+frames = 180
+hash = "c7da8b3c8ee30d22"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/IWT/GSUIWT.sfc"
+frames = 180
+hash = "3d437aa31068da0c"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/LMULT/GSULMULT.sfc"
+frames = 180
+hash = "641f7b9eb5a83bcd"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/LOB/GSULOB.sfc"
+frames = 180
+hash = "ea46861fdcae9145"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/LSR/GSULSR.sfc"
+frames = 180
+hash = "6806bdde62074a22"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/MERGE/GSUMERGE.sfc"
+frames = 180
+hash = "ac6eec0447ad1af7"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/MOVE/GSUMOVE.sfc"
+frames = 180
+hash = "c0a09aad39a44c82"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/MOVES/GSUMOVES.sfc"
+frames = 180
+hash = "82c4a8e043439d2c"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/MULT/GSUMULT.sfc"
+frames = 180
+hash = "8695b22e9f57dde6"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/NOT/GSUNOT.sfc"
+frames = 180
+hash = "9d4c82cdc5d93475"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/OR/GSUOR.sfc"
+frames = 180
+hash = "9f2fff4ed7fa7968"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ROL/GSUROL.sfc"
+frames = 180
+hash = "1506ee0b5bfeae1b"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ROR/GSUROR.sfc"
+frames = 180
+hash = "683c6892147b8a16"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/SBC/GSUSBC.sfc"
+frames = 180
+hash = "f8e12a8b21b1f366"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/SEX/GSUSEX.sfc"
+frames = 180
+hash = "f08029368e4870ce"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/SUB/GSUSUB.sfc"
+frames = 180
+hash = "e69de66cd588418c"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/SWAP/GSUSWAP.sfc"
+frames = 180
+hash = "7f97eab9eec36381"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/UMULT/GSUUMULT.sfc"
+frames = 180
+hash = "2baad5d6709d81fd"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+[[rom]]
+path = "PeterLemon/CHIP/GSU/GSUTest/XOR/GSUXOR.sfc"
+frames = 180
+hash = "1d07442a1fc7aae2"
+note = "screen: every row PASS; matches the reference screenshot (100.00%)"
