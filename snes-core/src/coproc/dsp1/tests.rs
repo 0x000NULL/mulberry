@@ -231,3 +231,13 @@ fn protocol_handshakes() {
     assert_eq!(p.run(0x2F, &[0], 1), vec![0x0101]);
     assert_eq!(p.run(0x0F, &[0], 1), vec![0]);
 }
+
+#[test]
+fn program_version_follows_the_board() {
+    // fullsnes "DSP Mapping": LoROM DSP boards are DSP1/DSP1A (0100h), the HiROM MAD-2 boards
+    // DSP1B (0101h).
+    let hi = hirom_header();
+    assert_eq!(program_version(&hi), 0x0101);
+    let lo = Header { mapping: Mapping::LoRom, offset: 0x7FC0, map_mode: 0x20, ..hi };
+    assert_eq!(program_version(&lo), 0x0100);
+}

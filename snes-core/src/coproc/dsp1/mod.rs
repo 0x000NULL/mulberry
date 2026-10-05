@@ -99,14 +99,26 @@ pub struct Dsp1 {
     /// Attitude matrices A, B, C (row-major, as `f64` exact values scaled by m).
     attitude: [[[f64; 3]; 3]; 3],
     proj: Projection,
+    /// What 2Fh reports: 0100h for DSP1/DSP1A, 0101h for DSP1B (`program_version`).
+    version: u16,
     /// Debug trace of completed commands (op, params, outputs); off unless enabled.
     #[cfg_attr(feature = "savestate", serde(skip))]
     pub trace: Option<Vec<TraceEntry>>,
 }
 
+/// The chip program a board carries, from its mapping (fullsnes "DSP Mapping"): every LoROM DSP
+/// board is DSP1/DSP1A, and DSP1B came with the later HiROM MAD-2 boards. Super Mario Kart also
+/// shipped on an early DSP1 HiROM board the header can't tell apart; HiROM reports DSP1B.
+/// Only 2Fh's answer depends on this: the maths is the same model either way (no table-exact
+/// DSP1 behaviour: docs/COMPAT.md, Pilotwings).
+fn program_version(header: &Header) -> u16 {
+    if header.mapping == crate::cart::Mapping::HiRom { 0x0101 } else { 0x0100 }
+}
+
 impl Dsp1 {
     pub fn new(header: &Header) -> Dsp1 {
         Dsp1 {
+            version: program_version(header),
             board: Board::for_header(header),
             phase: Phase::Command,
             params: Vec::new(),
@@ -272,7 +284,10 @@ impl Dsp1 {
 
     fn execute(&mut self, op: u8) {
         let p = std::mem::take(&mut self.params);
-        let out = math::run(op, &p, &mut self.attitude, &mut self.proj);
+        let mut out = math::run(op, &p, &mut self.attitude, &mut self.proj);
+        if op == 0x2F {
+            out = vec![self.version];
+        }
         if let Some(t) = self.trace.as_mut() {
             t.push((op, p.clone(), out.clone()));
         }

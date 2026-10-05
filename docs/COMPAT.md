@@ -78,6 +78,16 @@ Paths are under `snes-test-roms/` (higan's collection). byuu's tests pass with a
 | blargg spc_smp | all but "verify IPL ROM" | that sub-test CRCs Nintendo's IPL dump; our clean-room IPL can't pass it by design |
 | blargg spc_dsp6 | FAIL (in progress) | the APU branch is at 99/111 (merges with M5) |
 
+## Coprocessors (M8)
+
+| Chip | Titles | Result | Notes |
+|---|---|---|---|
+| SuperFX GSU-1 / GSU-2 | Star Fox (Rev 2), Yoshi's Island (Rev 1) | PASS | PeterLemon GSU 31/31; caches' timing approximate |
+| SA-1 | Kirby Super Star, Super Mario RPG | PASS | absindx RAM protection 222/222; bus contention fitted to SnesSpeedTest; the SA-1's extra jump cycle on its 16-bit ROM bus isn't modelled (WRAM/ROM 10.74 vs 10.06 MHz) |
+| DSP-1 (HLE) | Super Mario Kart | PASS | exact maths instead of the chip's tables (low bits can differ); Pilotwings see Titles |
+| S-DD1 | Star Ocean | PASS | decompressor per fullsnes; Street Fighter Alpha 2 untested (no dump) |
+| SPC7110 + RTC-4513 | Momotarou Dentetsu Happy, Super Power League 4, Tengai Makyou Zero | PASS | the carts' built-in "SPC7110 CHECK PROGRAM" passes (RTC included). Factory signature: retail carts shipped with "SPC7110 CHECK OK" in SRAM $1FF0-$1FFF, and the games run the self-test without it; blank SRAM (all $FF, no save loaded) gets the signature on first access - a property of every SPC7110 board, not a per-game hack. Inferred (not in fullsnes): any $4811-$4818 write arms the direct port; $4800 reads 0 until a decompression starts. Decompression / maths / RTC are instant (no busy time). Tengai's own title menu wasn't reached (its checkpoints are attract scenes) |
+
 ## PPU (M6)
 
 `scripts/peterlemon-ref.py` renders every PeterLemon ROM that ships a reference screenshot and
@@ -111,7 +121,8 @@ reviewed checkpoints (screenshots in `docs/screenshots/m3`, `m6`).
 | Chrono Trigger, Final Fantasy III (VI) | audio | intro music: echo on (EON $FF, FIR feedback), no clipping, no crackle (spectrogram reviewed) (M5) |
 | Yoshi's Island | PASS | SuperFX (GSU-2): title, cutscene, 1-1 (M8) |
 | Super Mario Kart | PASS | DSP-1 HLE: title, cup select, Mario Circuit 1 start grid, map, first corner (M8) |
-| Pilotwings | boots | DSP-1: title and demo flight render; the horizon leaves the view above ~700 ft, unverified against a reference (Parameter's Vof/Vva are derived) - open |
+| Pilotwings | boots (demo diverges, by design) | DSP-1. Title and play with live input. The attract DEMO FLIGHT replays recorded inputs through physics fed by DSP-1 results, and diverges (the rocketbelt climbs past its 630 ft limit and hovers over the sea): the real DSP1/1A rounds through its internal sin/cos, 1/x and sqrt tables (and has the 28h bug fullsnes mentions), which are undocumented outside the chip's data ROM, so a clean-room HLE can't reproduce them. Not a bug to chase (docs/CLEAN-ROOM.md). Lessons with live input: to be verified |
+| DSP-1 program version (2Fh) | rule | 0100h (DSP1/1A) on LoROM boards, 0101h (DSP1B) on HiROM boards, derived from the header's mapping per fullsnes "DSP Mapping" (no title check). Exception: Super Mario Kart also shipped on an early DSP1 HiROM board the header can't tell apart; it reports DSP1B |
 | Kirby Super Star | PASS | SA-1: Spring Breeze card, story cutscene, copy-ability tutorial (M8) |
 | Super Mario RPG | PASS | SA-1: the opening (garden, HELP!, Mario on the path to Bowser's Keep) (M8) |
 | absindx SA1RamProtectionTest | PASS | 222/222 (hardware-verified by its author); BW-RAM protection needs BOTH sides' write-enable off, compares an 18-bit address, BWPA caps at $0A; BW-RAM is $40-$4F on the SNES side, $40-$5F on the SA-1 side; an SA-1 reset clears CIWP |
