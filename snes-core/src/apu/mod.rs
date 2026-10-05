@@ -249,6 +249,11 @@ impl Apu {
         &self.smp
     }
 
+    /// Debugging: a voice's envelope phase, level and hidden level.
+    pub fn voice_debug(&self, v: usize) -> (u8, i32, i32) {
+        self.bus.dsp.voice_debug(v)
+    }
+
     pub fn dsp_read(&self, addr: u8) -> u8 {
         self.bus.dsp.read(addr)
     }

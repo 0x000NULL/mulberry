@@ -307,6 +307,13 @@ impl Dsp {
         }
     }
 
+    /// Debugging: a voice's envelope phase (0 release, 1 attack, 2 decay, 3 sustain), level
+    /// and hidden level.
+    pub fn voice_debug(&self, v: usize) -> (u8, i32, i32) {
+        let voice = &self.voices[v & 7];
+        (voice.mode as u8, voice.env, voice.hidden_env)
+    }
+
     #[inline]
     fn vreg(&self, v: usize, r: usize) -> u8 {
         self.regs[v << 4 | r]
@@ -647,24 +654,27 @@ impl Dsp {
             }
         }
 
-        // The new level is computed every sample; bent increase compares against it next
-        // time, clipped to 11 bits (a negative result reads as large), whether or not the
-        // rate lets it through.
-        self.voices[v].hidden_env = env & 0x7FF;
-        if !self.rate_fires(rate) {
-            return;
-        }
-        // Phase tracking runs in gain modes too; there the sustain level is (mis)read from
-        // GAIN bits 7-5.
+        // The new level is computed every sample, and the phase logic runs on it every
+        // sample; the rate only decides whether the level itself is stored (blargg
+        // "attack->decay during gain", "decay->sustain during gain").
+        //
+        // Bent increase compares against this value next time. It saturates at 0x7FF,
+        // while a negative result keeps its low 11 bits and so reads as large.
+        self.voices[v].hidden_env = if env > 0x7FF { 0x7FF } else { env & 0x7FF };
+        // Sustain level: ADSR2 bits 7-5, (mis)read from GAIN bits 7-5 in gain modes.
         let level = if adsr0 & 0x80 != 0 { adsr1 >> 5 } else { gain >> 5 };
+        let fires = self.rate_fires(rate);
         let voice = &mut self.voices[v];
         if voice.mode == EnvMode::Decay && (env >> 8) == level as i32 {
             voice.mode = EnvMode::Sustain;
         }
-        if env >= 0x7E0 && voice.mode == EnvMode::Attack {
+        // Attack ends when the level leaves 11 bits, either way (a decrease below 0 too).
+        if !(0..=0x7FF).contains(&env) && voice.mode == EnvMode::Attack {
             voice.mode = EnvMode::Decay;
         }
-        voice.env = env.clamp(0, 0x7FF);
+        if fires {
+            voice.env = env.clamp(0, 0x7FF);
+        }
     }
 
     // ---- echo and global steps ---------------------------------------------------------
@@ -815,3 +825,4 @@ pub(super) fn brr_sample(n: i32, shift: u8, filter: u8, p1: i32, p2: i32) -> i32
     };
     (((clamp16(f) as i16) << 1) >> 1) as i32
 }
+
