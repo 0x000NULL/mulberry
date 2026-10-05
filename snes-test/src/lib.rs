@@ -89,3 +89,86 @@ pub fn write_png(snes: &Snes, path: &Path) -> anyhow::Result<()> {
     enc.write_header()?.write_image_data(&rgb)?;
     Ok(())
 }
+
+/// An input script: buttons held on a port from frame `at` for `frames` frames.
+///
+/// ```toml
+/// [[step]]
+/// at = 300
+/// buttons = ["START"]
+/// frames = 4
+/// ```
+#[derive(serde::Deserialize, Default, Clone)]
+pub struct InputScript {
+    #[serde(default)]
+    pub step: Vec<Step>,
+}
+
+#[derive(serde::Deserialize, Clone)]
+pub struct Step {
+    pub at: u32,
+    pub buttons: Vec<String>,
+    #[serde(default = "one")]
+    pub frames: u32,
+    #[serde(default)]
+    pub port: usize,
+}
+
+fn one() -> u32 {
+    1
+}
+
+impl InputScript {
+    pub fn load(path: &Path) -> anyhow::Result<InputScript> {
+        Ok(toml::from_str(&std::fs::read_to_string(path)?)?)
+    }
+
+    /// The buttons held on `port` during frame `frame`.
+    pub fn buttons(&self, port: usize, frame: u32) -> anyhow::Result<u16> {
+        let mut held = 0;
+        for s in &self.step {
+            if s.port == port && frame >= s.at && frame < s.at + s.frames {
+                for b in &s.buttons {
+                    held |= button_bit(b).ok_or_else(|| anyhow::anyhow!("unknown button {b}"))?;
+                }
+            }
+        }
+        Ok(held)
+    }
+
+    /// The last frame any step touches.
+    pub fn end(&self) -> u32 {
+        self.step.iter().map(|s| s.at + s.frames).max().unwrap_or(0)
+    }
+}
+
+pub fn button_bit(name: &str) -> Option<u16> {
+    use snes_core::bus::button::*;
+    Some(match name.to_ascii_uppercase().as_str() {
+        "B" => B,
+        "Y" => Y,
+        "SELECT" => SELECT,
+        "START" => START,
+        "UP" => UP,
+        "DOWN" => DOWN,
+        "LEFT" => LEFT,
+        "RIGHT" => RIGHT,
+        "A" => A,
+        "X" => X,
+        "L" => L,
+        "R" => R,
+        _ => return None,
+    })
+}
+
+/// Runs a loaded machine for `frames` frames with an input script.
+pub fn run_with_input(snes: &mut Snes, script: &InputScript, frames: u32, mut each: impl FnMut(u32, &Snes)) -> anyhow::Result<()> {
+    for f in 0..frames {
+        for port in 0..2 {
+            snes.set_buttons(port, script.buttons(port, f)?);
+        }
+        snes.run_frame();
+        each(f + 1, snes);
+    }
+    Ok(())
+}

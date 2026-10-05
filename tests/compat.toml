@@ -1,0 +1,17 @@
+# Commercial ROM goldens: path relative to MULBERRY_ROMS (skipped when absent), an optional
+# input script (tests/inputs/), and checkpoints: frame -> xxh3-64 of the frame. Re-pin only
+# after reviewing the PNGs (snes-test <rom> --input <script> --shots <frames> --png out.png).
+
+[[title]]
+name = "Super Mario World (from Super Mario All-Stars + Super Mario World)"
+path = "Super Mario All-Stars + Super Mario World (USA).sfc"
+input = "smw-yi1.toml"
+# 2000 title demo; 3000 intro message box; 4400 overworld at Yoshi's House; 5100 / 5250
+# Yoshi's Island 1 gameplay (parallax hills, slope, Koopa, HUD).
+checkpoints = [
+  [2000, "2e42cd44e62479ab"],
+  [3000, "89fdaba34a21d402"],
+  [4400, "7b92fcef27b40a35"],
+  [5100, "67ecedce76c8b18e"],
+  [5250, "40f491f62018bc69"],
+]

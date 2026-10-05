@@ -16,6 +16,12 @@ struct Args {
     /// Print this many SRAM bytes (hex) after the run.
     #[arg(long, default_value_t = 8)]
     sram: usize,
+    /// Input script (TOML, see `snes_test::InputScript`).
+    #[arg(long)]
+    input: Option<PathBuf>,
+    /// Also write `<png stem>-<frame>.png` at these frames (comma-separated).
+    #[arg(long, value_delimiter = ',')]
+    shots: Vec<u32>,
     /// Write the final frame as a PNG.
     #[arg(long)]
     png: Option<PathBuf>,
@@ -39,9 +45,26 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     }
     let mut snes = snes_core::Snes::new(cart);
+    let script = match &args.input {
+        Some(p) => snes_test::InputScript::load(p)?,
+        None => snes_test::InputScript::default(),
+    };
     let start = std::time::Instant::now();
-    for _ in 0..args.frames {
-        snes.run_frame();
+    let shot_base = args.png.clone().unwrap_or_else(|| PathBuf::from("shot.png"));
+    let mut shot_err = None;
+    snes_test::run_with_input(&mut snes, &script, args.frames, |f, s| {
+        if args.shots.contains(&f) {
+            let p = shot_base.with_file_name(format!(
+                "{}-{f:05}.png",
+                shot_base.file_stem().unwrap().to_string_lossy()
+            ));
+            if let Err(e) = snes_test::write_png(s, &p) {
+                shot_err = Some(e);
+            }
+        }
+    })?;
+    if let Some(e) = shot_err {
+        return Err(e);
     }
     let el = start.elapsed();
     let (_, w, hgt) = snes.frame();
