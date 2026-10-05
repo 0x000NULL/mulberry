@@ -36,3 +36,6 @@ path = "snes-test-roms/jonasquinn-test-roms/test_mdrhdma/test_mdrhdma.sfc"
 path = "snes-test-roms/jonasquinn-test-roms/test_mdrhdma2/test_mdrhdma.sfc"
 [[rom]]
 path = "snes-test-roms/jonasquinn-test-roms/test_hdmadisable/test_hdmadisable.smc"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/blobs/test_irqb.smc"
+note = "5 tests: IRQ entry from code at $2137 / $4203 / $217F; #5 needs the B-bus read strobe on implied ops' internal cycle"

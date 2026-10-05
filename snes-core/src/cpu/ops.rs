@@ -924,7 +924,7 @@ impl Cpu {
 
     fn implied<B: CpuBus>(&mut self, bus: &mut B, f: impl FnOnce(&mut Cpu)) {
         self.last(bus);
-        bus.idle();
+        bus.idle_at(self.pc_addr());
         f(self);
     }
 

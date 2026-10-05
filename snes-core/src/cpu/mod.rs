@@ -35,6 +35,11 @@ pub trait CpuBus {
     fn write(&mut self, addr: u32, value: u8);
     /// An internal operation cycle (no memory access; 6 master clocks on the SNES).
     fn idle(&mut self);
+    /// An internal-operation cycle that drives `addr` on the address bus (implied
+    /// instructions: PBR:PC). Only the system bus cares: see `Bus::idle_at`.
+    fn idle_at(&mut self, _addr: u32) {
+        self.idle();
+    }
     /// Called right before the last bus cycle of an instruction: sample interrupt lines now.
     fn last_cycle(&mut self) {}
     /// A latched NMI edge, consumed by the call.

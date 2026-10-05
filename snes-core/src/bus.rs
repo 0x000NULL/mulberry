@@ -917,6 +917,17 @@ impl CpuBus for Bus {
         self.cpu_cycle(IO_CLOCKS);
     }
 
+    /// An internal cycle still drives the address, and a B-bus address strobes /PARD: a B-bus
+    /// register with a read side effect (WMDATA's increment, SLHV's latch) sees a read. Six
+    /// clocks either way. test_irqb #5 (code running from $217F) needs it.
+    fn idle_at(&mut self, addr: u32) {
+        self.cpu_cycle(IO_CLOCKS);
+        let off = addr & 0xFFFF;
+        if addr & 0x40_0000 == 0 && (0x2100..=0x21FF).contains(&off) {
+            self.read_b(off as u8);
+        }
+    }
+
     fn last_cycle(&mut self) {
         if self.nmi_edge {
             self.nmi_edge = false;
