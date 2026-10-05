@@ -162,13 +162,36 @@ pub fn button_bit(name: &str) -> Option<u16> {
 }
 
 /// Runs a loaded machine for `frames` frames with an input script.
-pub fn run_with_input(snes: &mut Snes, script: &InputScript, frames: u32, mut each: impl FnMut(u32, &Snes)) -> anyhow::Result<()> {
+pub fn run_with_input(snes: &mut Snes, script: &InputScript, frames: u32, mut each: impl FnMut(u32, &mut Snes)) -> anyhow::Result<()> {
     for f in 0..frames {
         for port in 0..2 {
             snes.set_buttons(port, script.buttons(port, f)?);
         }
         snes.run_frame();
         each(f + 1, snes);
+    }
+    Ok(())
+}
+
+/// Writes 32 kHz stereo i16 samples (interleaved L, R) as a WAV file.
+pub fn write_wav(path: &Path, samples: &[i16]) -> anyhow::Result<()> {
+    use std::io::Write;
+    let mut f = std::io::BufWriter::new(std::fs::File::create(path)?);
+    let data_len = (samples.len() * 2) as u32;
+    f.write_all(b"RIFF")?;
+    f.write_all(&(36 + data_len).to_le_bytes())?;
+    f.write_all(b"WAVEfmt ")?;
+    f.write_all(&16u32.to_le_bytes())?;
+    f.write_all(&1u16.to_le_bytes())?; // PCM
+    f.write_all(&2u16.to_le_bytes())?; // stereo
+    f.write_all(&32_000u32.to_le_bytes())?;
+    f.write_all(&(32_000u32 * 4).to_le_bytes())?;
+    f.write_all(&4u16.to_le_bytes())?;
+    f.write_all(&16u16.to_le_bytes())?;
+    f.write_all(b"data")?;
+    f.write_all(&data_len.to_le_bytes())?;
+    for s in samples {
+        f.write_all(&s.to_le_bytes())?;
     }
     Ok(())
 }

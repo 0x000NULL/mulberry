@@ -77,6 +77,10 @@ impl ApuBus {
         }
         self.dsp.step(&mut self.aram);
         if let Some((l, r)) = self.dsp.sample_ready.take() {
+            // Nobody draining (a headless run): keep the newest 4 seconds.
+            if self.samples.len() >= MAX_QUEUED_SAMPLES {
+                self.samples.drain(..MAX_QUEUED_SAMPLES / 2);
+            }
             self.samples.push(l);
             self.samples.push(r);
         }
@@ -160,6 +164,9 @@ impl SmpBus for ApuBus {
         self.tick();
     }
 }
+
+/// Queued output samples kept when nobody drains them: 4 s of 32 kHz stereo.
+const MAX_QUEUED_SAMPLES: usize = 32_000 * 2 * 4;
 
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]

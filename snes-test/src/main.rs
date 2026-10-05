@@ -22,6 +22,12 @@ struct Args {
     /// Also write `<png stem>-<frame>.png` at these frames (comma-separated).
     #[arg(long, value_delimiter = ',')]
     shots: Vec<u32>,
+    /// Print the S-DSP's echo / mixing registers after the run.
+    #[arg(long)]
+    dsp: bool,
+    /// Write all audio (32 kHz stereo, 16-bit) to this WAV file.
+    #[arg(long)]
+    wav: Option<PathBuf>,
     /// Write the final frame as a PNG.
     #[arg(long)]
     png: Option<PathBuf>,
@@ -52,19 +58,38 @@ fn main() -> anyhow::Result<()> {
     let start = std::time::Instant::now();
     let shot_base = args.png.clone().unwrap_or_else(|| PathBuf::from("shot.png"));
     let mut shot_err = None;
+    let mut audio: Vec<i16> = Vec::new();
+    let want_audio = args.wav.is_some();
     snes_test::run_with_input(&mut snes, &script, args.frames, |f, s| {
+        if want_audio {
+            s.drain_audio(&mut audio);
+        }
         if args.shots.contains(&f) {
             let p = shot_base.with_file_name(format!(
                 "{}-{f:05}.png",
                 shot_base.file_stem().unwrap().to_string_lossy()
             ));
-            if let Err(e) = snes_test::write_png(s, &p) {
+            if let Err(e) = snes_test::write_png(&*s, &p) {
                 shot_err = Some(e);
             }
         }
     })?;
     if let Some(e) = shot_err {
         return Err(e);
+    }
+    if args.dsp {
+        let d = |a: u8| snes.bus.apu.dsp_read(a);
+        println!(
+            "dsp: MVOL {:02x}/{:02x} EVOL {:02x}/{:02x} FLG {:02x} (echo writes {}) EON {:02x} EDL {} ESA {:02x} EFB {:02x} KON-ever voices: ENVX {:?}",
+            d(0x0C), d(0x1C), d(0x2C), d(0x3C), d(0x6C),
+            if d(0x6C) & 0x20 == 0 { "on" } else { "off" },
+            d(0x4D), d(0x7D) & 15, d(0x6D), d(0x0D),
+            (0..8).map(|v| d(v * 0x10 + 8)).collect::<Vec<_>>()
+        );
+    }
+    if let Some(p) = &args.wav {
+        snes.drain_audio(&mut audio);
+        snes_test::write_wav(p, &audio)?;
     }
     let el = start.elapsed();
     let (_, w, hgt) = snes.frame();
