@@ -19,6 +19,20 @@ cargo build --release -p snes-frontend
 target/release/mulberry --headless --frames 600 --dump-screen out.png game.sfc
 ```
 
+## Usage
+
+```powershell
+mulberry                      # the library (point it at a folder of .sfc/.smc/.zip)
+mulberry game.sfc             # play; resumes where you left off unless --no-resume
+mulberry --slot 3 game.sfc    # start from save state 3 (1-8)
+mulberry --fullscreen --exit-on-quit game.sfc
+mulberry --bench 1200 game.sfc
+```
+
+Player 1 plays on the arrows with Z/X/A/S as B/A/Y/X, Q/W as L/R, Right Shift and Enter as
+Select and Start; gamepads work too. Esc pauses, Tab fast-forwards, Backspace rewinds, F5/F7
+save and load a state. Every binding can be changed on the Controls screen.
+
 ## Licence
 
 MIT. See `LICENSE`.
