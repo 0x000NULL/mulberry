@@ -9,6 +9,7 @@
 
 pub mod dsp1;
 pub mod sa1;
+pub mod spc7110;
 pub mod superfx;
 
 use crate::cart::{Chip, DspKind, Header};
@@ -20,6 +21,7 @@ pub enum Coproc {
     None,
     SuperFx(Box<superfx::Gsu>),
     Sa1(Box<sa1::Sa1>),
+    Spc7110(Box<spc7110::Spc7110>),
     /// DSP-1 / DSP-1B, HLE (`dsp1`).
     Dsp1(Box<dsp1::Dsp1>),
 }
@@ -29,6 +31,9 @@ impl Coproc {
     pub fn for_header(header: &Header) -> Coproc {
         if header.has_chip(Chip::Sa1) {
             return Coproc::Sa1(Box::default());
+        }
+        if header.has_chip(Chip::Spc7110) {
+            return Coproc::Spc7110(Box::new(spc7110::Spc7110::new(header.has_chip(Chip::Srtc))));
         }
         if header.has_chip(Chip::SuperFx) {
             return Coproc::SuperFx(Box::default());
@@ -51,6 +56,7 @@ impl Coproc {
             Coproc::None => None,
             Coproc::SuperFx(g) => g.cpu_read(addr, rom, sram),
             Coproc::Sa1(s) => s.snes_read(addr, rom, sram),
+            Coproc::Spc7110(s) => s.read(addr, rom, sram),
             Coproc::Dsp1(d) => d.read(addr),
         }
     }
@@ -62,6 +68,7 @@ impl Coproc {
             Coproc::None => false,
             Coproc::SuperFx(g) => g.cpu_write(addr, value, rom, sram),
             Coproc::Sa1(s) => s.snes_write(addr, value, rom, sram),
+            Coproc::Spc7110(s) => s.write(addr, value, sram),
             Coproc::Dsp1(d) => d.write(addr, value),
         }
     }
@@ -73,6 +80,7 @@ impl Coproc {
             Coproc::None | Coproc::Dsp1(_) => {}
             Coproc::SuperFx(g) => g.sync(clock, rom, sram),
             Coproc::Sa1(s) => s.sync(clock, rom, sram),
+            Coproc::Spc7110(s) => s.sync(clock),
         }
     }
 
@@ -83,6 +91,7 @@ impl Coproc {
             Coproc::None | Coproc::Dsp1(_) => false,
             Coproc::SuperFx(g) => g.irq(),
             Coproc::Sa1(s) => s.snes_irq(),
+            Coproc::Spc7110(_) => false,
         }
     }
 
@@ -91,6 +100,7 @@ impl Coproc {
             Coproc::None => {}
             Coproc::SuperFx(g) => g.reset(),
             Coproc::Sa1(s) => s.reset(),
+            Coproc::Spc7110(s) => s.reset(),
             Coproc::Dsp1(d) => d.reset(),
         }
     }

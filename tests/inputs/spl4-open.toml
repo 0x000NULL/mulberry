@@ -1,0 +1,47 @@
+# Super Power League 4: START on the title, OPEN, 1P vs COM, then A through team select (1P
+# Swallows; COM picks), the game settings, the stadium and both line-ups to the first at-bat.
+# Every screen streams its graphics through the SPC7110 decompressor.
+[[step]]
+at = 1500
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1700
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 1850
+buttons = ["DOWN"]
+frames = 4
+[[step]]
+at = 1950
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2150
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2350
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2550
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2750
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2950
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3150
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3350
+buttons = ["A"]
+frames = 4

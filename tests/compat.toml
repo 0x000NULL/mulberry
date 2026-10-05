@@ -94,3 +94,31 @@ path = "Super Mario RPG - Legend of the Seven Stars (USA).sfc"
 # M8 SA-1: the opening with no input: 1200 Peach in the garden, 1800 "HELP!", 2400 Mario on the
 # path to Bowser's Keep.
 checkpoints = [[1200, "3ea0f8ec07af5d56"], [1800, "c947a8be9b248bd3"], [2400, "f3d1d3a4d78131bb"]]
+
+[[title]]
+name = "Momotarou Dentetsu Happy"
+path = "Momotarou Dentetsu Happy (Japan).sfc"
+# M8 SPC7110: the opening with no input (every graphic is decompressed): 600 the balloon
+# festival, 2400 King Bombie's "BOMBIE" logo, 3300 the title (Momotarou, "HAPPY" logo).
+checkpoints = [[600, "e4c2767e40667e4d"], [2400, "fdffdb9d7d2a670c"], [3300, "20c7f8d731684cac"]]
+
+[[title]]
+name = "Super Power League 4"
+path = "Super Power League 4 (Japan).sfc"
+input = "spl4-open.toml"
+# M8 SPC7110: 1450 the title; 2300 team select; 2900 the line-ups; 3700 / 3950 the first at-bat
+# (batter, pitcher, scoreboard, the pitch speed readout).
+checkpoints = [
+  [1450, "253286a887b63a00"],
+  [2300, "c512786e023d9cac"],
+  [2900, "13b2ab97ff96fad3"],
+  [3700, "ba048437ab561dc2"],
+  [3950, "0c4d602596d5501d"],
+]
+
+[[title]]
+name = "Tengai Makyou Zero"
+path = "Tengai Makyou Zero (Japan).sfc"
+# M8 SPC7110 + RTC-4513: the attract sequence with no input, under the "Far East of Eden ZERO"
+# logo: 600 the temple gate, 2700 the battle scene, 3000 a dialogue box, 3300 the field map.
+checkpoints = [[600, "ca6be62eca09d241"], [2700, "9ea3616ec886f147"], [3000, "333305131a90182a"], [3300, "528f08a7b3729897"]]
