@@ -34,7 +34,10 @@ pub mod button {
 /// clocks after the flag rose leave it set, 4 clocks after clears it.
 const IRQ_HOLD_CLOCKS: u64 = 4;
 
+#[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]
 pub struct Bus {
+    /// Not in save states: the live cartridge is kept and only its SRAM is restored.
+    #[cfg_attr(feature = "savestate", serde(skip, default = "Cart::empty"))]
     pub cart: Cart,
     pub wram: Vec<u8>,
     wram_addr: u32,

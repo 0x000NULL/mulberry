@@ -65,6 +65,32 @@ impl Cart {
         cart
     }
 
+    /// A placeholder with no ROM, for deserialising a bus whose cartridge is swapped back in.
+    pub fn empty() -> Cart {
+        let header = Header {
+            offset: 0,
+            mapping: Mapping::LoRom,
+            title: String::new(),
+            map_mode: 0,
+            cart_type: 0,
+            rom_size: 0,
+            sram_size: 0,
+            expansion_ram_size: 0,
+            destination: 0,
+            region: Region::Ntsc,
+            version: 0,
+            checksum: 0,
+            complement: 0,
+            game_code: None,
+            chips: Vec::new(),
+            battery: false,
+            score: 0,
+            reset_vector: 0,
+            fast_rom: false,
+        };
+        Cart { header, rom: Vec::new(), sram: Vec::new(), pages: vec![Page::Open; 256 * 16], sram_mask: 0 }
+    }
+
     pub fn rom(&self) -> &[u8] {
         &self.rom
     }

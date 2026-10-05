@@ -5,9 +5,11 @@ pub mod apu;
 pub mod bus;
 pub mod cart;
 pub mod cpu;
+pub mod crc32;
 pub mod dma;
 pub mod ppu;
 pub mod snes;
+pub mod state;
 pub mod timing;
 
 pub use snes::Snes;

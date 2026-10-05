@@ -7,11 +7,14 @@ use crate::cpu::Cpu;
 pub struct Snes {
     pub cpu: Cpu,
     pub bus: Bus,
+    /// CRC-32 of the ROM image (copier header stripped): the game's identity in save states.
+    pub rom_crc: u32,
 }
 
 impl Snes {
     pub fn new(cart: Cart) -> Snes {
-        let mut snes = Snes { cpu: Cpu::new(), bus: Bus::new(cart) };
+        let rom_crc = crate::crc32::crc32(cart.rom());
+        let mut snes = Snes { cpu: Cpu::new(), bus: Bus::new(cart), rom_crc };
         snes.reset();
         snes
     }
