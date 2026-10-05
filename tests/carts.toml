@@ -1,0 +1,823 @@
+# Cartridge mapping goldens (M0 gate): path relative to SNES_TESTS_DIR, expected mapping and title.
+# Generated from the PeterLemon suite, checked by hand against each ROM's source (BANK/* names its
+# mapping; CHIP/GSU/* are SuperFX boards; the rest are LoROM).
+
+[[cart]]
+path = "PeterLemon/BANK/HiROMFastROM/BANKHiROMFastROM.sfc"
+mapping = "HiROM"
+title = "BANK HIROM FASTROM"
+
+[[cart]]
+path = "PeterLemon/BANK/HiROMSlowROM/BANKHiROMSlowROM.sfc"
+mapping = "HiROM"
+title = "BANK HIROM SLOWROM"
+
+[[cart]]
+path = "PeterLemon/BANK/LoROMFastROM/BANKLoROMFastROM.sfc"
+mapping = "LoROM"
+title = "BANK LOROM FASTROM"
+
+[[cart]]
+path = "PeterLemon/BANK/LoROMSlowROM/BANKLoROMSlowROM.sfc"
+mapping = "LoROM"
+title = "BANK LOROM SLOWROM"
+
+[[cart]]
+path = "PeterLemon/BANK/WRAM/BANKWRAM.sfc"
+mapping = "LoROM"
+title = "BANK WRAM"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/FillPoly/256x128/GSU2BPP256x128FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/FillPoly/256x160/GSU2BPP256x160FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/FillPoly/256x192/GSU2BPP256x192FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotLine/256x128/GSU2BPP256x128PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotLine/256x160/GSU2BPP256x160PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotLine/256x192/GSU2BPP256x192PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotPixel/256x128/GSU2BPP256x128PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotPixel/256x160/GSU2BPP256x160PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/2BPP/PlotPixel/256x192/GSU2BPP256x192PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 2BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/FillPoly/256x128/GSU4BPP256x128FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/FillPoly/256x160/GSU4BPP256x160FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/FillPoly/256x192/GSU4BPP256x192FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotLine/256x128/GSU4BPP256x128PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotLine/256x160/GSU4BPP256x160PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotLine/256x192/GSU4BPP256x192PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotPixel/256x128/GSU4BPP256x128PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotPixel/256x160/GSU4BPP256x160PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/4BPP/PlotPixel/256x192/GSU4BPP256x192PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 4BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/FillPoly/256x128/GSU8BPP256x128FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/FillPoly/256x160/GSU8BPP256x160FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/FillPoly/256x192/GSU8BPP256x192FillPoly.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP FILL POLY"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotLine/256x128/GSU8BPP256x128PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotLine/256x160/GSU8BPP256x160PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotLine/256x192/GSU8BPP256x192PlotLine.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP PLOT LINE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotPixel/256x128/GSU8BPP256x128PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotPixel/256x160/GSU8BPP256x160PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/8BPP/PlotPixel/256x192/GSU8BPP256x192PlotPixel.sfc"
+mapping = "SuperFX"
+title = "GSU 8BPP PLOT PIXEL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ADC/GSUADC.sfc"
+mapping = "SuperFX"
+title = "GSU TEST ADC"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ADD/GSUADD.sfc"
+mapping = "SuperFX"
+title = "GSU TEST ADD"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/AND/GSUAND.sfc"
+mapping = "SuperFX"
+title = "GSU TEST AND"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ASR/GSUASR.sfc"
+mapping = "SuperFX"
+title = "GSU TEST ASR"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/BIC/GSUBIC.sfc"
+mapping = "SuperFX"
+title = "GSU TEST BIC"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/CACHEINJECT/GSUCACHEINJECT.sfc"
+mapping = "SuperFX"
+title = "GSU TEST CACHE INJECT"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/CMP/GSUCMP.sfc"
+mapping = "SuperFX"
+title = "GSU TEST CMP"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/DEC/GSUDEC.sfc"
+mapping = "SuperFX"
+title = "GSU TEST DEC"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/DIV2/GSUDIV2.sfc"
+mapping = "SuperFX"
+title = "GSU TEST DIV2"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/FMULT/GSUFMULT.sfc"
+mapping = "SuperFX"
+title = "GSU TEST FMULT"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/HIB/GSUHIB.sfc"
+mapping = "SuperFX"
+title = "GSU TEST HIB"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/IBT/GSUIBT.sfc"
+mapping = "SuperFX"
+title = "GSU TEST IBT"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/INC/GSUINC.sfc"
+mapping = "SuperFX"
+title = "GSU TEST INC"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/IWT/GSUIWT.sfc"
+mapping = "SuperFX"
+title = "GSU TEST IWT"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/LMULT/GSULMULT.sfc"
+mapping = "SuperFX"
+title = "GSU TEST LMULT"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/LOB/GSULOB.sfc"
+mapping = "SuperFX"
+title = "GSU TEST LOB"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/LSR/GSULSR.sfc"
+mapping = "SuperFX"
+title = "GSU TEST LSR"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/MERGE/GSUMERGE.sfc"
+mapping = "SuperFX"
+title = "GSU TEST MERGE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/MOVE/GSUMOVE.sfc"
+mapping = "SuperFX"
+title = "GSU TEST MOVE"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/MOVES/GSUMOVES.sfc"
+mapping = "SuperFX"
+title = "GSU TEST MOVES"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/MULT/GSUMULT.sfc"
+mapping = "SuperFX"
+title = "GSU TEST MULT"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/NOT/GSUNOT.sfc"
+mapping = "SuperFX"
+title = "GSU TEST NOT"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/OR/GSUOR.sfc"
+mapping = "SuperFX"
+title = "GSU TEST OR"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ROL/GSUROL.sfc"
+mapping = "SuperFX"
+title = "GSU TEST ROL"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/ROR/GSUROR.sfc"
+mapping = "SuperFX"
+title = "GSU TEST ROR"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/SBC/GSUSBC.sfc"
+mapping = "SuperFX"
+title = "GSU TEST SBC"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/SEX/GSUSEX.sfc"
+mapping = "SuperFX"
+title = "GSU TEST SEX"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/SUB/GSUSUB.sfc"
+mapping = "SuperFX"
+title = "GSU TEST SUB"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/SWAP/GSUSWAP.sfc"
+mapping = "SuperFX"
+title = "GSU TEST SWAP"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/UMULT/GSUUMULT.sfc"
+mapping = "SuperFX"
+title = "GSU TEST UMULT"
+
+[[cart]]
+path = "PeterLemon/CHIP/GSU/GSUTest/XOR/GSUXOR.sfc"
+mapping = "SuperFX"
+title = "GSU TEST XOR"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/ADC/CPUADC.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST ADC"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/AND/CPUAND.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST AND"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/ASL/CPUASL.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST ASL"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/BIT/CPUBIT.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST BIT"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/BRA/CPUBRA.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST BRA"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/CMP/CPUCMP.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST CMP"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/DEC/CPUDEC.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST DEC"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/EOR/CPUEOR.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST EOR"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/INC/CPUINC.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST INC"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/JMP/CPUJMP.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST JMP"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/LDR/CPULDR.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST LDR"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/LSR/CPULSR.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST LSR"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/MOV/CPUMOV.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST MOV"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/MSC/CPUMSC.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST MSC"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/ORA/CPUORA.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST ORA"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/PHL/CPUPHL.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST PHL"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/PSR/CPUPSR.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST PSR"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/RET/CPURET.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST RET"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/ROL/CPUROL.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST ROL"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/ROR/CPUROR.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST ROR"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/SBC/CPUSBC.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST SBC"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/STR/CPUSTR.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST STR"
+
+[[cart]]
+path = "PeterLemon/CPUTest/CPU/TRN/CPUTRN.sfc"
+mapping = "LoROM"
+title = "65816 CPU TEST TRN"
+
+[[cart]]
+path = "PeterLemon/CPUTest/SPC700/ADC/SPC700ADC.sfc"
+mapping = "LoROM"
+title = "SPC700 CPU TEST ADC"
+
+[[cart]]
+path = "PeterLemon/CPUTest/SPC700/AND/SPC700AND.sfc"
+mapping = "LoROM"
+title = "SPC700 CPU TEST AND"
+
+[[cart]]
+path = "PeterLemon/CPUTest/SPC700/DEC/SPC700DEC.sfc"
+mapping = "LoROM"
+title = "SPC700 CPU TEST DEC"
+
+[[cart]]
+path = "PeterLemon/CPUTest/SPC700/EOR/SPC700EOR.sfc"
+mapping = "LoROM"
+title = "SPC700 CPU TEST EOR"
+
+[[cart]]
+path = "PeterLemon/CPUTest/SPC700/INC/SPC700INC.sfc"
+mapping = "LoROM"
+title = "SPC700 CPU TEST INC"
+
+[[cart]]
+path = "PeterLemon/CPUTest/SPC700/ORA/SPC700ORA.sfc"
+mapping = "LoROM"
+title = "SPC700 CPU TEST ORA"
+
+[[cart]]
+path = "PeterLemon/CPUTest/SPC700/SBC/SPC700SBC.sfc"
+mapping = "LoROM"
+title = "SPC700 CPU TEST SBC"
+
+[[cart]]
+path = "PeterLemon/Compress/LZ77/LZ77WRAMGFX/LZ77WRAMGFX.sfc"
+mapping = "LoROM"
+title = "LZ77 WRAM GFX"
+
+[[cart]]
+path = "PeterLemon/Games/MonsterFarmJump/MonsterFarmJump.sfc"
+mapping = "LoROM"
+title = "MONSTER FARM JUMP"
+
+[[cart]]
+path = "PeterLemon/HelloWorld/HelloWorld.sfc"
+mapping = "LoROM"
+title = "HELLO WORLD TEXT DEMO"
+
+[[cart]]
+path = "PeterLemon/INPUT/ControllerLatency/ControllerLatency.sfc"
+mapping = "LoROM"
+title = "CONTROLLER LATENCY"
+
+[[cart]]
+path = "PeterLemon/INPUT/XBandKeyboard/XBandKeyboard.sfc"
+mapping = "LoROM"
+title = "X-BAND KEYBOARD INPUT"
+
+[[cart]]
+path = "PeterLemon/MSU/AUDIO/AUDIO.sfc"
+mapping = "LoROM"
+title = "AUDIO DEMO"
+
+[[cart]]
+path = "PeterLemon/MSU/Touhou-BadApple!15FPS16ColInterlace/Touhou-BadApple!15FPS16ColInterlace.sfc"
+mapping = "LoROM"
+title = "MSU1 TOUHOU BAD APPLE"
+
+[[cart]]
+path = "PeterLemon/MSU/Touhou-BadApple!30FPS4ColInterlace/Touhou-BadApple!30FPS4ColInterlace.sfc"
+mapping = "LoROM"
+title = "MSU1 TOUHOU BAD APPLE"
+
+[[cart]]
+path = "PeterLemon/MSU/VIDEO15FPS15Col16Pal/VIDEO15FPS15Col16Pal.sfc"
+mapping = "LoROM"
+title = "VIDEO15FPS 15COL16PAL"
+
+[[cart]]
+path = "PeterLemon/MSU/VIDEO15FPS15Col8Pal/VIDEO15FPS15Col8Pal.sfc"
+mapping = "LoROM"
+title = "VIDEO 15FPS 15COL8PAL"
+
+[[cart]]
+path = "PeterLemon/MSU/VIDEO15FPS16Col/VIDEO15FPS16Col.sfc"
+mapping = "LoROM"
+title = "VIDEO 15FPS 16COL"
+
+[[cart]]
+path = "PeterLemon/MSU/VIDEO15FPS16Col8Pal/VIDEO15FPS16Col8Pal.sfc"
+mapping = "LoROM"
+title = "VIDEO 15FPS 16COL8PAL"
+
+[[cart]]
+path = "PeterLemon/MSU/VIDEO15FPS16ColInterlace/VIDEO15FPS16ColInterlace.sfc"
+mapping = "LoROM"
+title = "VIDEO 15FPS 16COL INT"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/2BPP/8x8BG1Map2BPP32x328PAL/8x8BG1Map2BPP32x328PAL.sfc"
+mapping = "LoROM"
+title = "PPU BG1 8X8 2BPP 8PAL"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/2BPP/8x8BG2Map2BPP32x328PAL/8x8BG2Map2BPP32x328PAL.sfc"
+mapping = "LoROM"
+title = "PPU BG2 8X8 2BPP 8PAL"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/2BPP/8x8BG3Map2BPP32x328PAL/8x8BG3Map2BPP32x328PAL.sfc"
+mapping = "LoROM"
+title = "PPU BG3 8X8 2BPP 8PAL"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/2BPP/8x8BG4Map2BPP32x328PAL/8x8BG4Map2BPP32x328PAL.sfc"
+mapping = "LoROM"
+title = "PPU BG4 8X8 2BPP 8PAL"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/4BPP/8x8BGMap4BPP32x328PAL/8x8BGMap4BPP32x328PAL.sfc"
+mapping = "LoROM"
+title = "PPU BG 8X8 4BPP 8PAL"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/8BPP/32x32/8x8BGMap8BPP32x32.sfc"
+mapping = "LoROM"
+title = "PPU BG 8X8 8BPP 32X32"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/8BPP/32x64/8x8BGMap8BPP32x64.sfc"
+mapping = "LoROM"
+title = "PPU BG 8X8 8BPP 32X64"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/8BPP/64x32/8x8BGMap8BPP64x32.sfc"
+mapping = "LoROM"
+title = "PPU BG 8X8 8BPP 64X32"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/8BPP/64x64/8x8BGMap8BPP64x64.sfc"
+mapping = "LoROM"
+title = "PPU BG 8X8 8BPP 64X64"
+
+[[cart]]
+path = "PeterLemon/PPU/BGMAP/8x8/8BPP/TileFlip/8x8BGMapTileFlip.sfc"
+mapping = "LoROM"
+title = "PPU BG 8X8 TILE FLIP"
+
+[[cart]]
+path = "PeterLemon/PPU/Blend/HiColor/HiColor1241DLair/HiColor1241DLair.sfc"
+mapping = "LoROM"
+title = "HI COLOR BLEND DLAIR"
+
+[[cart]]
+path = "PeterLemon/PPU/Blend/HiColor/HiColor3840/HiColor3840.sfc"
+mapping = "LoROM"
+title = "HI COLOR BLEND DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/Blend/HiColor/HiColor575Myst/HiColor575Myst.sfc"
+mapping = "LoROM"
+title = "HI COLOR BLEND MYST"
+
+[[cart]]
+path = "PeterLemon/PPU/GreenSpace/GreenSpace.sfc"
+mapping = "LoROM"
+title = "GREEN SPACE DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/HiColor128PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL128 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/TEST/DQ128PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL128 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/TEST/RGB_24bits_palette_color_test_chart128PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL128 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/TEST/lenna128PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL128 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor128PerTileRow/TEST/mandrill128PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL128 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/HiColor64PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/TEST/DQ64PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/TEST/RGB_24bits_palette_color_test_chart64PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/TEST/lenna64PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRow/TEST/mandrill64PerTileRow.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRowPseudoHiRes/HiColor64PerTileRowPseudoHiRes.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRowPseudoHiRes/TEST/RGB_24bits_palette_color_test_chart64PerTileRowHiRes.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRowPseudoHiRes/TEST/lenna64PerTileRowHiRes.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/HiColor64PerTileRowPseudoHiRes/TEST/mandrill64PerTileRowHiRes.sfc"
+mapping = "LoROM"
+title = "HICOL 64 PER TILE ROW"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/Mode7HDMA/Mode7HDMA.sfc"
+mapping = "LoROM"
+title = "MODE7 HDMA DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/RedSpace9BitHDMA/RedSpace9BitHDMA.sfc"
+mapping = "LoROM"
+title = "REDSPACE9BITHDMA DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/RedSpaceHDMA/RedSpaceHDMA.sfc"
+mapping = "LoROM"
+title = "RED SPACE HDMA DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/RedSpaceIndirectHDMA/RedSpaceIndirectHDMA.sfc"
+mapping = "LoROM"
+title = "REDSPACE INDIRECTHDMA"
+
+[[cart]]
+path = "PeterLemon/PPU/HDMA/WaveHDMA/WaveHDMA.sfc"
+mapping = "LoROM"
+title = "WAVE HDMA"
+
+[[cart]]
+path = "PeterLemon/PPU/Interlace/InterlaceFont/InterlaceFont.sfc"
+mapping = "LoROM"
+title = "INTERLACE FONT"
+
+[[cart]]
+path = "PeterLemon/PPU/Interlace/InterlaceMoogle/InterlaceMoogle.sfc"
+mapping = "LoROM"
+title = "INTERLACE MOOGLE"
+
+[[cart]]
+path = "PeterLemon/PPU/Interlace/InterlaceMystHDMA/InterlaceMystHDMA.sfc"
+mapping = "LoROM"
+title = "INTERLACE MYST HDMA"
+
+[[cart]]
+path = "PeterLemon/PPU/Interlace/InterlaceRPG/InterlaceRPG.sfc"
+mapping = "LoROM"
+title = "INTERLACE RPG"
+
+[[cart]]
+path = "PeterLemon/PPU/Interlace/InterlaceScroll/InterlaceScroll.sfc"
+mapping = "LoROM"
+title = "INTERLACE SCROLL DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/Interlace/InterlaceSimpsonsHDMA/InterlaceSimpsonsHDMA.sfc"
+mapping = "LoROM"
+title = "INTERLACE SIMPSONS"
+
+[[cart]]
+path = "PeterLemon/PPU/Mode7/Perspective/Perspective.sfc"
+mapping = "LoROM"
+title = "MODE7PERSPECTIVE DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/Mode7/RotZoom/RotZoom.sfc"
+mapping = "LoROM"
+title = "MODE7ROTATE ZOOM DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/Mode7/StarWars/StarWars.sfc"
+mapping = "LoROM"
+title = "STAR WARS"
+
+[[cart]]
+path = "PeterLemon/PPU/Mosaic/Mode3/MosaicMode3.sfc"
+mapping = "LoROM"
+title = "PPU MOSAIC MODE3 DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/Mosaic/Mode5/MosaicMode5.sfc"
+mapping = "LoROM"
+title = "PPU MOSAIC MODE5 DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/Rings/Rings.sfc"
+mapping = "LoROM"
+title = "PPU RINGS"
+
+[[cart]]
+path = "PeterLemon/PPU/Window/WindowHDMA/WindowHDMA.sfc"
+mapping = "LoROM"
+title = "WINDOW HDMA DEMO"
+
+[[cart]]
+path = "PeterLemon/PPU/Window/WindowMultiHDMA/WindowMultiHDMA.sfc"
+mapping = "LoROM"
+title = "WINDOWMULTI HDMA DEMO"
+
+[[cart]]
+path = "PeterLemon/PlotLine/Mode7/PlotLineMode7.sfc"
+mapping = "LoROM"
+title = "PLOT LINE MODE7 DEMO"
+
+[[cart]]
+path = "PeterLemon/PlotPixel/Mode7/PlotPixelMode7.sfc"
+mapping = "LoROM"
+title = "PLOT PIXEL MODE7 DEMO"
+
+[[cart]]
+path = "PeterLemon/SPC700/Axel-F/Axel-F.sfc"
+mapping = "LoROM"
+title = "AXEL-F SONG"
+
+[[cart]]
+path = "PeterLemon/SPC700/FFVIIPrelude/FFVIIPrelude.sfc"
+mapping = "LoROM"
+title = "FFVII PRELUDE SONG"
+
+[[cart]]
+path = "PeterLemon/SPC700/ItaloTest/ItaloTest.sfc"
+mapping = "LoROM"
+title = "ITALO DISCO TEST"
+
+[[cart]]
+path = "PeterLemon/SPC700/PitchMod/PitchMod.sfc"
+mapping = "LoROM"
+title = "PITCH MODULATION"
+
+[[cart]]
+path = "PeterLemon/SPC700/PlayBRRSample/PlayBRRSample.sfc"
+mapping = "LoROM"
+title = "PLAY BRR SAMPLE"
+
+[[cart]]
+path = "PeterLemon/SPC700/PlayNoise/PlayNoise.sfc"
+mapping = "LoROM"
+title = "PLAY NOISE"
+
+[[cart]]
+path = "PeterLemon/SPC700/PlayTwoSong/PlayTwoSong.sfc"
+mapping = "LoROM"
+title = "PLAY TWO SONG"
+
+[[cart]]
+path = "PeterLemon/SPC700/SpeechSynth/SpeechSynth.sfc"
+mapping = "LoROM"
+title = "SPEECH SYNTHESIS"
+
+[[cart]]
+path = "PeterLemon/SPC700/Twinkle/Twinkle.sfc"
+mapping = "LoROM"
+title = "TWINKLE SONG"

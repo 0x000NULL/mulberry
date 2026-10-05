@@ -44,3 +44,48 @@ pub fn load_rom(path: &Path) -> anyhow::Result<Vec<u8>> {
     }
     Ok(data)
 }
+
+use snes_core::Snes;
+
+/// Loads a ROM and runs it for `frames` frames with no input.
+pub fn run_rom(path: &Path, frames: u32) -> anyhow::Result<Snes> {
+    let data = load_rom(path)?;
+    let mut snes = Snes::from_rom(&data)?;
+    for _ in 0..frames {
+        snes.run_frame();
+    }
+    Ok(snes)
+}
+
+/// xxh3-64 of the finished frame (dimensions included), the golden-file hash.
+pub fn frame_hash(snes: &Snes) -> u64 {
+    let (px, w, h) = snes.frame();
+    let mut bytes = Vec::with_capacity(px.len() * 2 + 8);
+    bytes.extend_from_slice(&(w as u32).to_le_bytes());
+    bytes.extend_from_slice(&(h as u32).to_le_bytes());
+    for &p in px {
+        bytes.extend_from_slice(&p.to_le_bytes());
+    }
+    xxhash_rust::xxh3::xxh3_64(&bytes)
+}
+
+/// The frame as 8-bit RGB rows.
+pub fn frame_rgb(snes: &Snes) -> (Vec<u8>, usize, usize) {
+    let (px, w, h) = snes.frame();
+    let mut rgb = Vec::with_capacity(w * h * 3);
+    for &p in px {
+        rgb.extend_from_slice(&snes_core::bgr555_to_rgb(p));
+    }
+    (rgb, w, h)
+}
+
+/// Writes the frame as a PNG.
+pub fn write_png(snes: &Snes, path: &Path) -> anyhow::Result<()> {
+    let (rgb, w, h) = frame_rgb(snes);
+    let file = std::io::BufWriter::new(std::fs::File::create(path)?);
+    let mut enc = png::Encoder::new(file, w as u32, h as u32);
+    enc.set_color(png::ColorType::Rgb);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header()?.write_image_data(&rgb)?;
+    Ok(())
+}

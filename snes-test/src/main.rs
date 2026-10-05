@@ -1,4 +1,4 @@
-//! `snes-test`: inspect a cartridge header (more modes arrive with the machine).
+//! `snes-test`: run a ROM headless, print its header, hash or dump the frame.
 
 use clap::Parser;
 use std::path::PathBuf;
@@ -10,6 +10,12 @@ struct Args {
     /// Print the decoded header and exit.
     #[arg(long)]
     header: bool,
+    /// Frames to run.
+    #[arg(long, default_value_t = 60)]
+    frames: u32,
+    /// Write the final frame as a PNG.
+    #[arg(long)]
+    png: Option<PathBuf>,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -26,5 +32,25 @@ fn main() -> anyhow::Result<()> {
         h.chips,
         h.score
     );
+    if args.header {
+        return Ok(());
+    }
+    let mut snes = snes_core::Snes::new(cart);
+    let start = std::time::Instant::now();
+    for _ in 0..args.frames {
+        snes.run_frame();
+    }
+    let el = start.elapsed();
+    let (_, w, hgt) = snes.frame();
+    println!(
+        "{} frames in {:.2?} ({:.0} fps); frame {w}x{hgt} hash {:016x}",
+        args.frames,
+        el,
+        args.frames as f64 / el.as_secs_f64(),
+        snes_test::frame_hash(&snes)
+    );
+    if let Some(p) = args.png {
+        snes_test::write_png(&snes, &p)?;
+    }
     Ok(())
 }

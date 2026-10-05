@@ -193,7 +193,7 @@ fn parse(rom: &[u8], offset: usize, guess: Mapping) -> Header {
         .trim_end()
         .to_string();
 
-    let mut score = score_candidate(rom, offset, guess, b);
+    let mut score = score_candidate(rom, guess, b);
 
     let chips = decode_chips(cart_type, map_mode, ext, &title);
     let mapping = refine_mapping(guess, map_mode, &chips, rom.len());
@@ -254,7 +254,7 @@ fn parse(rom: &[u8], offset: usize, guess: Mapping) -> Header {
     }
 }
 
-fn score_candidate(rom: &[u8], offset: usize, guess: Mapping, b: &[u8]) -> i32 {
+fn score_candidate(rom: &[u8], guess: Mapping, b: &[u8]) -> i32 {
     let mut score = 0i32;
     let map_mode = b[0x15];
     let complement = u16::from_le_bytes([b[0x1C], b[0x1D]]);

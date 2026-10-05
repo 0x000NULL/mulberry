@@ -1,0 +1,146 @@
+# Screenshot goldens: path relative to SNES_TESTS_DIR, frames to run, xxh3-64 of the frame.
+# Re-pin only after reviewing the PNG (snes-test <rom> --frames N --png out.png).
+
+[[rom]]
+path = "PeterLemon/HelloWorld/HelloWorld.sfc"
+frames = 120
+hash = "f701defbdc6d4e8f"
+note = "screen: Hello, World!"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/ADC/CPUADC.sfc"
+frames = 120
+hash = "783248653e06d50f"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/AND/CPUAND.sfc"
+frames = 120
+hash = "dd83c499775a85be"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/ASL/CPUASL.sfc"
+frames = 120
+hash = "ba8d34a6ed650b80"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/BIT/CPUBIT.sfc"
+frames = 120
+hash = "e91509dbaefeaeb8"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/BRA/CPUBRA.sfc"
+frames = 120
+hash = "b57a5242226928c4"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/CMP/CPUCMP.sfc"
+frames = 120
+hash = "51e3bd710e9cd902"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/DEC/CPUDEC.sfc"
+frames = 120
+hash = "5d305dd3d32e47e8"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/EOR/CPUEOR.sfc"
+frames = 120
+hash = "e9e3b7d4efa8686c"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/INC/CPUINC.sfc"
+frames = 120
+hash = "e911bebef843e161"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/JMP/CPUJMP.sfc"
+frames = 120
+hash = "2eec92e34bc2303e"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/LDR/CPULDR.sfc"
+frames = 120
+hash = "38ba7d2048d47bfb"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/LSR/CPULSR.sfc"
+frames = 120
+hash = "137cd07e10bc0cc0"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/MOV/CPUMOV.sfc"
+frames = 120
+hash = "849a2bbb144dac2d"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/MSC/CPUMSC.sfc"
+frames = 120
+hash = "8165f0d8721959a2"
+note = "screen: NOP..COP PASS; WAI and STP rows read \"Please Reset To PASS\" (the CPU is stopped, as on hardware)"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/ORA/CPUORA.sfc"
+frames = 120
+hash = "c48ddab90837b86a"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/PHL/CPUPHL.sfc"
+frames = 120
+hash = "dbec602657f91eb3"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/PSR/CPUPSR.sfc"
+frames = 120
+hash = "385cb927ee478e83"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/RET/CPURET.sfc"
+frames = 120
+hash = "785f27f247026b77"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/ROL/CPUROL.sfc"
+frames = 120
+hash = "7a7abd4396ea9ce1"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/ROR/CPUROR.sfc"
+frames = 120
+hash = "7f2ab3b52e12b6da"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/SBC/CPUSBC.sfc"
+frames = 120
+hash = "e9d7120bbe84d421"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/STR/CPUSTR.sfc"
+frames = 120
+hash = "e9a70872e5176d4a"
+note = "screen: every row PASS"
+
+[[rom]]
+path = "PeterLemon/CPUTest/CPU/TRN/CPUTRN.sfc"
+frames = 120
+hash = "120f5cdbff237140"
+note = "screen: every row PASS"
