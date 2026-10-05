@@ -1,16 +1,20 @@
 """Render every PeterLemon ROM that ships a reference screenshot (<name>.png beside the .sfc,
-often really a BMP) and score the match: python scripts/peterlemon-ref.py [filter] [--frames N]
+often really a BMP) and score the match:
+    python scripts/peterlemon-ref.py [filter] [--frames N] [--gsu]
+--gsu scores only the SuperFX (CHIP/GSU) ROMs, which are skipped otherwise. The test root is
+$SNES_TESTS_DIR/PeterLemon (default tools/tests/PeterLemon).
 Writes target/plref/<name>-{ours,ref,diff}.png and prints match % per ROM (worst first)."""
 import os, subprocess, sys
 from PIL import Image, ImageChops
-root = 'tools/tests/PeterLemon'
+root = os.path.join(os.environ.get('SNES_TESTS_DIR', 'tools/tests'), 'PeterLemon')
+gsu = '--gsu' in sys.argv
 flt = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else ''
 frames = int(sys.argv[sys.argv.index('--frames') + 1]) if '--frames' in sys.argv else 180
 os.makedirs('target/plref', exist_ok=True)
 rows = []
 for d, _, files in os.walk(root):
     for f in files:
-        if not f.endswith('.sfc') or 'GSU' in d or 'MSU' in d:
+        if not f.endswith('.sfc') or 'MSU' in d or ('GSU' in d) != gsu:
             continue
         stem = f[:-4]
         ref = os.path.join(d, stem + '.png')

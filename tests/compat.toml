@@ -48,3 +48,19 @@ name = "Tetris Attack"
 path = "Tetris Attack (USA) (En,Ja).sfc"
 # M6 offset-per-tile: the tutorial board in Mode 2.
 checkpoints = [[2400, "1365ec7427a4c8ac"], [3000, "a7b8c41f4faf82cc"]]
+
+[[title]]
+name = "Super Mario World 2: Yoshi's Island (Rev 1)"
+path = "Super Mario World 2 - Yoshi's Island (USA) (Rev 1).sfc"
+input = "yi-1-1.toml"
+# M8 SuperFX (GSU-2, 21 MHz): 600 / 1100 the title (logo, rotating island); 2200 the
+# new-game cutscene; 5300 / 5800 1-1 "Make Eggs, Throw Eggs" (Yoshi, Shy Guys, scrolling);
+# 5950 baby Mario's bubble and a tutorial message box.
+checkpoints = [
+  [600, "2de07b73d44f3660"],
+  [1100, "c229073ea2dc2760"],
+  [2200, "07813704fe544e50"],
+  [5300, "990093213848fb93"],
+  [5800, "9385017793b047de"],
+  [5950, "988ec931ba05992c"],
+]
