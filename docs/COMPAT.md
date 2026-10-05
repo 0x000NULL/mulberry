@@ -109,4 +109,10 @@ reviewed checkpoints (screenshots in `docs/screenshots/m3`, `m6`).
 | Trials of Mana (SD3) | PASS | character select in Mode 5 hi-res (M6) |
 | Tetris Attack | PASS | tutorial board in Mode 2, offset-per-tile (M6) |
 | Chrono Trigger, Final Fantasy III (VI) | audio | intro music: echo on (EON $FF, FIR feedback), no clipping, no crackle (spectrogram reviewed) (M5) |
-| Super Mario Kart, Yoshi's Island | boots | need DSP-1 / SuperFX (M8) |
+| Yoshi's Island | PASS | SuperFX (GSU-2): title, cutscene, 1-1 (M8) |
+| Super Mario Kart | PASS | DSP-1 HLE: title, cup select, Mario Circuit 1 start grid, map, first corner (M8) |
+| Pilotwings | boots | DSP-1: title and demo flight render; the horizon leaves the view above ~700 ft, unverified against a reference (Parameter's Vof/Vva are derived) - open |
+| Kirby Super Star | PASS | SA-1: Spring Breeze card, story cutscene, copy-ability tutorial (M8) |
+| Super Mario RPG | PASS | SA-1: the opening (garden, HELP!, Mario on the path to Bowser's Keep) (M8) |
+| absindx SA1RamProtectionTest | PASS | 222/222 (hardware-verified by its author); BW-RAM protection needs BOTH sides' write-enable off, compares an 18-bit address, BWPA caps at $0A; BW-RAM is $40-$4F on the SNES side, $40-$5F on the SA-1 side; an SA-1 reset clears CIWP |
+| SnesSpeedTest (VitorVilela7) | partial | S-CPU speeds match hardware exactly (2.60 / 2.60 / 3.47, 1.82 / 1.82 / 2.42 MHz); SA-1-side bus contention (I-RAM 3.74, BW-RAM 2.68 MHz) not modelled yet (M7) |

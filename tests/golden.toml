@@ -733,3 +733,10 @@ path = "PeterLemon/CHIP/GSU/GSUTest/XOR/GSUXOR.sfc"
 frames = 180
 hash = "1d07442a1fc7aae2"
 note = "screen: every row PASS; matches the reference screenshot (100.00%)"
+
+# M8 SA-1
+[[rom]]
+path = "snes-test-roms/absindx/SA1RamProtectionTest.sfc"
+frames = 3000
+hash = "493af50803f46b33"
+note = "screen: PASSED, all 222 tests (verified on hardware by its author, SHVC-1L5B-20)"

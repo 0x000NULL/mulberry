@@ -1,0 +1,45 @@
+# Kirby Super Star (SA-1): file 1, Spring Breeze, the attract story, new game, the first-time questions and the copy-ability tutorial.
+[[step]]
+at = 900
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1100
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 1300
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 1550
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2000
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4100
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4300
+buttons = ["RIGHT"]
+frames = 4
+[[step]]
+at = 4350
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4500
+buttons = ["RIGHT"]
+frames = 4
+[[step]]
+at = 4550
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5000
+buttons = ["RIGHT"]
+frames = 300

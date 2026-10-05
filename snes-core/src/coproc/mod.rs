@@ -8,6 +8,7 @@
 //! firmware dump.
 
 pub mod dsp1;
+pub mod sa1;
 pub mod superfx;
 
 use crate::cart::{Chip, DspKind, Header};
@@ -18,6 +19,7 @@ pub enum Coproc {
     #[default]
     None,
     SuperFx(Box<superfx::Gsu>),
+    Sa1(Box<sa1::Sa1>),
     /// DSP-1 / DSP-1B, HLE (`dsp1`).
     Dsp1(Box<dsp1::Dsp1>),
 }
@@ -25,6 +27,9 @@ pub enum Coproc {
 impl Coproc {
     /// The chip for a cartridge, from its header.
     pub fn for_header(header: &Header) -> Coproc {
+        if header.has_chip(Chip::Sa1) {
+            return Coproc::Sa1(Box::default());
+        }
         if header.has_chip(Chip::SuperFx) {
             return Coproc::SuperFx(Box::default());
         }
@@ -45,6 +50,7 @@ impl Coproc {
         match self {
             Coproc::None => None,
             Coproc::SuperFx(g) => g.cpu_read(addr, rom, sram),
+            Coproc::Sa1(s) => s.snes_read(addr, rom, sram),
             Coproc::Dsp1(d) => d.read(addr),
         }
     }
@@ -55,6 +61,7 @@ impl Coproc {
         match self {
             Coproc::None => false,
             Coproc::SuperFx(g) => g.cpu_write(addr, value, rom, sram),
+            Coproc::Sa1(s) => s.snes_write(addr, value, rom, sram),
             Coproc::Dsp1(d) => d.write(addr, value),
         }
     }
@@ -65,6 +72,7 @@ impl Coproc {
         match self {
             Coproc::None | Coproc::Dsp1(_) => {}
             Coproc::SuperFx(g) => g.sync(clock, rom, sram),
+            Coproc::Sa1(s) => s.sync(clock, rom, sram),
         }
     }
 
@@ -74,6 +82,7 @@ impl Coproc {
         match self {
             Coproc::None | Coproc::Dsp1(_) => false,
             Coproc::SuperFx(g) => g.irq(),
+            Coproc::Sa1(s) => s.snes_irq(),
         }
     }
 
@@ -81,6 +90,7 @@ impl Coproc {
         match self {
             Coproc::None => {}
             Coproc::SuperFx(g) => g.reset(),
+            Coproc::Sa1(s) => s.reset(),
             Coproc::Dsp1(d) => d.reset(),
         }
     }
