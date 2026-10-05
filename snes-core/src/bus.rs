@@ -66,7 +66,6 @@ pub struct Bus {
     vtime: u16,
     mdmaen: u8,
     hdmaen: u8,
-    hdma_active: u8,
     fastrom: bool,
     rdnmi: bool,
     timeup: bool,
@@ -133,7 +132,6 @@ impl Bus {
             vtime: 0x1FF,
             mdmaen: 0,
             hdmaen: 0,
-            hdma_active: 0,
             rdnmi: false,
             timeup: false,
             in_vblank: false,
@@ -166,7 +164,6 @@ impl Bus {
         self.nmitimen = 0;
         self.mdmaen = 0;
         self.hdmaen = 0;
-        self.hdma_active = 0;
         self.fastrom = false;
         self.rdnmi = false;
         self.timeup = false;
@@ -688,7 +685,11 @@ impl Bus {
                 if c.das == 0 {
                     break;
                 }
-                // HDMA can preempt a running DMA; it's run by `advance` already.
+                // HDMA (run inside `advance`) preempts DMA, and an HDMA init or transfer on
+                // this same channel kills the DMA where it stands (byuu's test_dma #1-#2).
+                if self.mdmaen & (1 << ch) == 0 {
+                    break;
+                }
             }
             self.mdmaen &= !(1 << ch);
         }
@@ -698,11 +699,10 @@ impl Bus {
     // ---- HDMA --------------------------------------------------------------------------
 
     fn hdma_init(&mut self) {
-        self.hdma_active = self.hdmaen;
-        for ch in 0..8 {
-            let c = &mut self.dma[ch];
-            c.hdma_do_transfer = false;
-            c.hdma_terminated = true;
+        // Every channel is live again for the new frame; one enabled mid-frame without an init
+        // runs from whatever its registers hold, keeping its transfer flag (test_hdma #2).
+        for c in self.dma.iter_mut() {
+            c.hdma_terminated = false;
         }
         if self.hdmaen == 0 {
             return;
@@ -730,23 +730,30 @@ impl Bus {
         c.ntrl = ntrl;
         c.hdma_terminated = ntrl == 0;
         c.hdma_do_transfer = true;
-        if c.indirect() && ntrl != 0 {
+        if c.indirect() {
             let a = self.dma[ch].a2a;
-            let lo = self.read_a(bank | a as u32);
-            let hi = self.read_a(bank | a.wrapping_add(1) as u32);
-            self.stall(16);
-            let c = &mut self.dma[ch];
-            c.das = u16::from_le_bytes([lo, hi]);
-            c.a2a = a.wrapping_add(2);
-        }
-        if ntrl == 0 {
-            self.hdma_active &= !(1 << ch);
+            if ntrl != 0 {
+                let lo = self.read_a(bank | a as u32);
+                let hi = self.read_a(bank | a.wrapping_add(1) as u32);
+                self.stall(16);
+                let c = &mut self.dma[ch];
+                c.das = u16::from_le_bytes([lo, hi]);
+                c.a2a = a.wrapping_add(2);
+            } else {
+                // A terminating entry still fetches one byte, into DAS high, with DAS low
+                // cleared (byuu's test_hdma #1: DAS = $AA00, A2A = start + 2, 8 more clocks).
+                let hi = self.read_a(bank | a as u32);
+                self.stall(8);
+                let c = &mut self.dma[ch];
+                c.das = (hi as u16) << 8;
+                c.a2a = a.wrapping_add(1);
+            }
         }
     }
 
     fn hdma_transfer(&mut self) {
-        let active = self.hdma_active & self.hdmaen;
-        if active == 0 {
+        let active = self.hdmaen;
+        if active == 0 || self.dma.iter().enumerate().all(|(i, c)| active & (1 << i) == 0 || c.hdma_terminated) {
             return;
         }
         self.stall(18);
@@ -796,7 +803,15 @@ impl Bus {
         match self.dma_pending {
             0 => {}
             1 => self.dma_pending = 2,
-            _ => self.run_dma(),
+            _ => {
+                let start = self.clock;
+                self.run_dma();
+                // The CPU resumes only on a boundary of the cycle DMA interrupted: the time
+                // spent is rounded up to a whole number of that cycle's length.
+                let spent = (self.clock - start) as u32;
+                // (byuu's test_hdma #1 calibrates on the resulting DMA phase.)
+                self.advance((clocks - spent % clocks) % clocks);
+            }
         }
         self.advance(clocks);
         self.alu_step();
