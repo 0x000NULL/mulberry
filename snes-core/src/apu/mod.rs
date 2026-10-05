@@ -46,33 +46,41 @@ struct ApuBus {
     aram: Vec<u8>,
     dsp: Dsp,
     dsp_addr: u8,
+    /// $F0 TEST: bit 3 set and bit 0 clear let the timers run, bit 1 enables RAM writes.
+    test: u8,
     /// $F1.
     control: u8,
     /// CPU -> SMP ($2140-$2143 writes, read at $F4-$F7).
     input: [u8; 4],
     /// SMP -> CPU ($F4-$F7 writes, read at $2140-$2143).
     output: [u8; 4],
+    /// $F8/$F9: two general-purpose registers (the S-SMP's unconnected P4/P5 ports). They
+    /// are not the RAM underneath, which the DSP can write (blargg "$F0-$FF are not ram").
+    aux: [u8; 2],
     timers: [Timer; 3],
     cycles: u64,
     samples: Vec<i16>,
 }
 
 impl ApuBus {
+    /// One SMP cycle: a DSP step, and the timers' 64 kHz / 8 kHz stages, which the chip
+    /// clocks from the same divider as the DSP (fullsnes: at DSP steps 0 and 16).
     #[inline]
     fn tick(&mut self) {
-        self.cycles += 1;
-        if self.cycles & 15 == 0 {
+        let c = self.cycles;
+        if c & 15 == 0 && self.test & 0x09 == 0x08 {
             self.timers[2].tick();
-            if self.cycles & 127 == 0 {
+            if c & 127 == 0 {
                 self.timers[0].tick();
                 self.timers[1].tick();
             }
         }
-        if self.cycles & 31 == 0 {
-            let (l, r) = self.dsp.sample(&mut self.aram);
+        self.dsp.step(&mut self.aram);
+        if let Some((l, r)) = self.dsp.sample_ready.take() {
             self.samples.push(l);
             self.samples.push(r);
         }
+        self.cycles = c + 1;
     }
 
     fn read_io(&mut self, addr: u16) -> u8 {
@@ -80,7 +88,7 @@ impl ApuBus {
             0xF2 => self.dsp_addr,
             0xF3 => self.dsp.read(self.dsp_addr),
             0xF4..=0xF7 => self.input[(addr - 0xF4) as usize],
-            0xF8 | 0xF9 => self.aram[addr as usize],
+            0xF8 | 0xF9 => self.aux[(addr - 0xF8) as usize],
             0xFD..=0xFF => {
                 let t = &mut self.timers[(addr - 0xFD) as usize];
                 let v = t.out;
@@ -94,6 +102,7 @@ impl ApuBus {
 
     fn write_io(&mut self, addr: u16, v: u8) {
         match addr {
+            0xF0 => self.test = v,
             0xF1 => {
                 for (i, t) in self.timers.iter_mut().enumerate() {
                     let on = v & (1 << i) != 0;
@@ -116,6 +125,7 @@ impl ApuBus {
             0xF2 => self.dsp_addr = v,
             0xF3 => self.dsp.write(self.dsp_addr, v),
             0xF4..=0xF7 => self.output[(addr - 0xF4) as usize] = v,
+            0xF8 | 0xF9 => self.aux[(addr - 0xF8) as usize] = v,
             0xFA..=0xFC => self.timers[(addr - 0xFA) as usize].target = v,
             _ => {}
         }
@@ -139,8 +149,11 @@ impl SmpBus for ApuBus {
         if (0xF0..=0xFF).contains(&addr) {
             self.write_io(addr, v);
         }
-        // Writes always reach the RAM (under the I/O ports and under the IPL ROM).
-        self.aram[addr as usize] = v;
+        // Writes reach the RAM under the I/O ports and under the IPL ROM too, unless TEST
+        // bit 1 write-protects it.
+        if self.test & 0x02 != 0 {
+            self.aram[addr as usize] = v;
+        }
     }
 
     fn idle(&mut self) {
@@ -169,9 +182,11 @@ impl Apu {
                 aram: vec![0; 0x10000],
                 dsp: Dsp::new(),
                 dsp_addr: 0,
+                test: 0x0A,
                 control: 0xB0,
                 input: [0; 4],
                 output: [0; 4],
+                aux: [0; 2],
                 timers: Default::default(),
                 cycles: 0,
                 samples: Vec::new(),
@@ -184,6 +199,7 @@ impl Apu {
     /// Reset: ports cleared, timers off, the IPL ROM mapped, the SMP at the reset vector.
     pub fn reset(&mut self) {
         let b = &mut self.bus;
+        b.test = 0x0A;
         b.control = 0xB0;
         b.input = [0; 4];
         b.output = [0; 4];
@@ -231,6 +247,11 @@ impl Apu {
 
     pub fn smp(&self) -> &Smp {
         &self.smp
+    }
+
+    /// Debugging: a voice's envelope phase, level and hidden level.
+    pub fn voice_debug(&self, v: usize) -> (u8, i32, i32) {
+        self.bus.dsp.voice_debug(v)
     }
 
     pub fn dsp_read(&self, addr: u8) -> u8 {
