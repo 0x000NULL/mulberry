@@ -25,6 +25,9 @@ struct Args {
     /// Print the PPU's mode / screen registers at these frames (comma-separated).
     #[arg(long, value_delimiter = ',')]
     ppu: Vec<u32>,
+    /// Print the echo registers on every frame where echo is enabled.
+    #[arg(long)]
+    echo_watch: bool,
     /// Print the S-DSP's echo / mixing registers after the run.
     #[arg(long)]
     dsp: bool,
@@ -66,6 +69,12 @@ fn main() -> anyhow::Result<()> {
     snes_test::run_with_input(&mut snes, &script, args.frames, |f, s| {
         if want_audio {
             s.drain_audio(&mut audio);
+        }
+        if args.echo_watch {
+            let d = |a: u8| s.bus.apu.dsp_read(a);
+            if d(0x4D) != 0 || d(0x2C) != 0 || d(0x3C) != 0 || d(0x6C) & 0x20 == 0 {
+                println!("echo@{f}: EON {:02x} EVOL {:02x}/{:02x} FLG {:02x} EDL {}", d(0x4D), d(0x2C), d(0x3C), d(0x6C), d(0x7D) & 15);
+            }
         }
         if args.ppu.contains(&f) {
             let p = &s.bus.ppu;
