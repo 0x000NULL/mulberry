@@ -99,3 +99,36 @@ fn roundtrip_sa1() {
     }
     assert_eq!(snes_test::frame_hash(&snes), want);
 }
+
+/// A 32 KiB LoROM of our own: a valid header, the reset vector at $8000 and `BRA *` there.
+fn tiny_lorom() -> Vec<u8> {
+    let mut rom = vec![0u8; 0x8000];
+    rom[0x0000] = 0x80; // BRA -2
+    rom[0x0001] = 0xFE;
+    rom[0x7FC0..0x7FD5].copy_from_slice(b"MULBERRY STATE LAYOUT");
+    rom[0x7FD5] = 0x20; // LoROM
+    rom[0x7FD7] = 0x05; // 32 KiB
+    rom[0x7FFC] = 0x00; // reset $8000
+    rom[0x7FFD] = 0x80;
+    let sum = rom.iter().fold(0u16, |s, &b| s.wrapping_add(b as u16));
+    let sum = sum.wrapping_add(2 * 0xFF); // the complement/checksum pair counts 0xFF 0xFF 0 0
+    rom[0x7FDC..0x7FDE].copy_from_slice(&(!sum).to_le_bytes());
+    rom[0x7FDE..0x7FE0].copy_from_slice(&sum.to_le_bytes());
+    rom
+}
+
+/// The save-state layout fingerprint: the power-on state of `tiny_lorom` (no coprocessor). It
+/// changes when a field is added, removed or retyped anywhere in Cpu / Bus / PPU / APU, or when
+/// power-on values change. When it fails, decide whether STATE_VERSION must go up (old states
+/// would no longer decode: bump it, and the frontend refuses them with its notice), then re-pin.
+/// v0.2.0: unchanged from v0.1.0 (a v0.1.0 state of SMW and of Yoshi's Island loads and replays
+/// frame-exact); the new Coproc variants come after None and SuperFx, so old indices hold.
+#[test]
+fn state_layout_fingerprint() {
+    let snes = snes_core::Snes::from_rom(&tiny_lorom()).unwrap();
+    let st = snes.save_state();
+    let body = &st[8..st.len() - 4];
+    let h = body.iter().fold(0xCBF2_9CE4_8422_2325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100_0000_01B3));
+    assert_eq!(snes_core::state::STATE_VERSION, 1);
+    assert_eq!((body.len(), format!("{h:016x}")), (264441, "f72f92a3667a6af7".to_string()), "state layout changed");
+}

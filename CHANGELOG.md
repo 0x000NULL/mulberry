@@ -1,22 +1,24 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 — 2026-10-05
 
-- SA-1 support (a second 65816 at 10.74 MHz with I-RAM, BW-RAM and its bitmap view, the Super
-  MMC, maths, timer, DMA and character conversion): Super Mario RPG and Kirby Super Star run.
-  absindx's hardware-verified SA-1 RAM protection test passes (222/222).
-- S-DD1 (Star Ocean) and SPC7110 with its real-time clock (Momotarou Dentetsu Happy, Super Power
-  League 4, Tengai Makyou Zero).
-- DSP-1: Pilotwings flies. Its 3D attitude commands had the pitch and roll axes and a scale
-  factor wrong, so the plane rolled off on its own; Light Plane Lesson 1 now lands "LANDING OK".
+Every enhancement chip family Mulberry set out to cover now runs. Like the rest of the
+emulator, each is written from documentation, with no firmware dumps.
 
-## v0.1.1 — 2026-10-05
-
-- DSP-1 support (high-level emulation from Nintendo's documentation, no firmware dump):
-  Super Mario Kart plays. Pilotwings uses the same chip but hasn't been tested yet.
+- DSP-1 (high-level emulation from Nintendo's development manual): Super Mario Kart races,
+  and Pilotwings flies; its Light Plane Lesson 1 lands. The chip's version answer (DSP1 or DSP1B)
+  comes from the cartridge's board type, not from the game's title.
+- SA-1 (a second 65816 at 10.74 MHz with I-RAM, BW-RAM and its bitmap view, the Super MMC,
+  maths, timer, DMA, character conversion and bus contention): Super Mario RPG and Kirby Super
+  Star. absindx's hardware-verified SA-1 RAM protection test passes (222/222).
+- S-DD1 (decompression in the DMA path): Star Ocean.
+- SPC7110 with its RTC-4513 real-time clock: Momotarou Dentetsu Happy, Super Power League 4 and
+  Tengai Makyou Zero. The carts' built-in check program passes, clock included.
+- SuperFX GSU-1: Star Fox, alongside v0.1.0's GSU-2 (Yoshi's Island).
 - iOS core (`snes-ffi`): one `fb_snes_run_frame` call is now exactly one video frame of
-  emulated time. A large DMA during a game's boot could carry a frame past the next V-blank,
-  so the first frames after power-on returned up to ~3% too much audio per call.
+  emulated time. A large DMA during a game's boot could carry a frame past the next V-blank, so
+  the first frames after power-on returned up to ~3% too much audio per call.
+- Save states from v0.1.0 still load.
 
 ## v0.1.0 — 2026-10-05
 
