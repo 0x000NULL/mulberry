@@ -94,3 +94,11 @@ path = "Super Mario RPG - Legend of the Seven Stars (USA).sfc"
 # M8 SA-1: the opening with no input: 1200 Peach in the garden, 1800 "HELP!", 2400 Mario on the
 # path to Bowser's Keep.
 checkpoints = [[1200, "3ea0f8ec07af5d56"], [1800, "c947a8be9b248bd3"], [2400, "f3d1d3a4d78131bb"]]
+
+[[title]]
+name = "Star Fox (Rev 2)"
+path = "Star Fox (USA) (Rev 2).sfc"
+input = "starfox-training.toml"
+# M8 SuperFX (GSU-1): 1800 the intro (polygon station, planet, fighters); 3450 Controls;
+# 4000 / 4600 Training (Arwing, wingmen, buildings, rings, comm portraits).
+checkpoints = [[1800, "bc2dfeefea612994"], [3450, "55211c6bd9baa4fe"], [4000, "8a718090404dedd7"], [4600, "f83e549b4a8e7629"]]

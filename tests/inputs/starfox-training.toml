@@ -1,0 +1,13 @@
+# Star Fox (GSU-1): the intro, the title, Controls, then Training (Arwing, wingmen, buildings and rings).
+[[step]]
+at = 3000
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 3300
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 3600
+buttons = ["START"]
+frames = 4
