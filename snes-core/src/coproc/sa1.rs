@@ -82,6 +82,8 @@ struct State {
     vbd: u8,
     vda: u32,
     vbit: u32,
+    /// The SA-1 data bus: unmapped SA-1-side reads return it (absindx IDs 145-162).
+    mdr: u8,
 }
 
 impl Sa1 {
@@ -182,7 +184,9 @@ impl Sa1 {
         let bank = (addr >> 16) as u8;
         let off = addr & 0xFFFF;
         if (0x40..=0x4F).contains(&bank) {
-            return Some(BwAccess::Byte((((bank as usize) & 0x0F) << 16 | off as usize) % len));
+            // The protection compares an 18-bit (256 KiB) address, whatever the board's size.
+            let raw = (((bank as usize) & 0x0F) << 16 | off as usize) & 0x3FFFF;
+            return Some(BwAccess::Byte(raw % len, raw));
         }
         if side == Side::Sa1 && (0x60..=0x6F).contains(&bank) {
             return Some(BwAccess::Pixel(((bank as usize) & 0x0F) << 16 | off as usize));
@@ -193,7 +197,8 @@ impl Sa1 {
                 return Some(BwAccess::Pixel(p));
             }
             let block = if side == Side::Snes { self.st.bmaps & 0x1F } else { self.st.bmap & 0x7F } as usize;
-            return Some(BwAccess::Byte(((block << 13) | (off as usize - 0x6000)) % len));
+            let raw = ((block << 13) | (off as usize - 0x6000)) & 0x3FFFF;
+            return Some(BwAccess::Byte(raw % len, raw));
         }
         None
     }
@@ -222,7 +227,7 @@ impl Sa1 {
         }
         if let Some(a) = self.bw_offset(side, addr, bw.len()) {
             return Some(match a {
-                BwAccess::Byte(o) => bw[o],
+                BwAccess::Byte(o, _) => bw[o],
                 BwAccess::Pixel(p) => {
                     let (o, shift, mask) = self.bitmap_locate(p, bw.len());
                     (bw[o] >> shift) & mask
@@ -251,10 +256,15 @@ impl Sa1 {
         }
         if let Some(a) = self.bw_offset(side, addr, bw.len()) {
             match a {
-                BwAccess::Byte(o) => {
-                    let enabled = if side == Side::Snes { self.st.sbwe } else { self.st.cbwe } & 0x80 != 0;
-                    let protected = 256usize << (self.st.bwpa & 0x0F);
-                    if enabled || o >= protected {
+                BwAccess::Byte(o, raw) => {
+                    // The area is compared against the unmirrored address: on a 128 KiB board a
+                    // write to $420000 is outside a $41FFFF area and lands on $400000 (ID 50).
+                    // Protection applies only while BOTH sides have write-enable off, to both
+                    // sides, and BWPA's area tops out at $0A (256 KiB) (absindx
+                    // SA1RamProtectionTest IDs 35/38, 52-56, 93-144).
+                    let enabled = (self.st.sbwe | self.st.cbwe) & 0x80 != 0;
+                    let protected = 256usize << (self.st.bwpa & 0x0F).min(0x0A);
+                    if enabled || raw >= protected {
                         bw[o] = v;
                     }
                 }
@@ -631,7 +641,8 @@ impl Default for Sa1 {
 }
 
 enum BwAccess {
-    Byte(usize),
+    /// (offset into BW-RAM after mirroring, the unmirrored offset the protection compares)
+    Byte(usize, usize),
     Pixel(usize),
 }
 
@@ -666,13 +677,17 @@ impl CpuBus for Sa1Bus<'_> {
         let bwram = (0x40..=0x4F).contains(&bank) || (0x60..=0x6F).contains(&bank) || (bank & 0x40 == 0 && (0x6000..0x8000).contains(&off));
         self.st.clock += if bwram { 4 } else { 2 };
         if let Some(v) = v {
+            self.st.mdr = v;
             return v;
         }
-        self.with(|s, rom, bw| s.read(Side::Sa1, addr, rom, bw)).unwrap_or(0)
+        let v = self.with(|s, rom, bw| s.read(Side::Sa1, addr, rom, bw)).unwrap_or(self.st.mdr);
+        self.st.mdr = v;
+        v
     }
 
     fn write(&mut self, addr: u32, value: u8) {
         self.st.clock += 2;
+        self.st.mdr = value;
         self.with(|s, rom, bw| s.write(Side::Sa1, addr, value, rom, bw));
     }
 
