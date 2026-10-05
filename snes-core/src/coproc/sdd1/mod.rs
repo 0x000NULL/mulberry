@@ -153,7 +153,8 @@ impl Decompressor {
         self.input <<= 1;
         self.valid_bits -= 1;
         if self.input & 0x8000 == 0 {
-            return 0x80 + (1u8 << code_size);
+            // 8-bit register: code_size 7 wraps to 0x00, a 128-symbol MPS run like 0x100 would be.
+            return 0x80u8.wrapping_add(1u8 << code_size);
         }
         let tmp = ((self.input >> 8) & 0x7F) | (0x7F >> code_size);
         self.input = self.input.wrapping_shl(code_size);
