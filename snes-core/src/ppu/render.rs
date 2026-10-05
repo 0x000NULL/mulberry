@@ -96,9 +96,9 @@ impl Ppu {
                 self.mode7_line(v, msize, true, &mut line.bg[1]);
             }
         } else {
-            for n in 0..4 {
+            for (n, out) in line.bg.iter_mut().enumerate() {
                 if BPP[mode as usize][n] != 0 && layers_used & (1 << n) != 0 {
-                    self.bg_line(n, v, msize, width, &mut line.bg[n]);
+                    self.bg_line(n, v, msize, width, out);
                 }
             }
         }
@@ -149,11 +149,11 @@ impl Ppu {
         win: &[[bool; 256]; 6],
     ) -> (u16, usize, bool) {
         let mut best = (0u8, BACKDROP, 0u32);
-        for l in 0..5 {
+        for (l, w) in win.iter().enumerate().take(5) {
             if enabled & (1 << l) == 0 {
                 continue;
             }
-            if win_enabled & (1 << l) != 0 && win[l][x] {
+            if win_enabled & (1 << l) != 0 && w[x] {
                 continue;
             }
             let p = if l == OBJ { line.obj[x] } else { line.bg[l][col] };
@@ -577,7 +577,7 @@ fn depth(mode: u8, bg3_high: bool, layer: usize, p: u8) -> u8 {
 fn direct_color(c: u8, pal: u8) -> u16 {
     let r = ((c & 7) << 2) | ((pal & 1) << 1);
     let g = (((c >> 3) & 7) << 2) | (pal & 2);
-    let b = (((c >> 6) & 3) << 3) | ((pal & 4) << 0);
+    let b = (((c >> 6) & 3) << 3) | (pal & 4);
     r as u16 | (g as u16) << 5 | (b as u16) << 10
 }
 

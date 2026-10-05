@@ -29,6 +29,11 @@ pub mod button {
     pub const R: u16 = 0x0010;
 }
 
+/// After TIMEUP rises, a $4211 read sampled within this many clocks can't clear it: the
+/// comparator still matches and sets it again. byuu's test_irq #6-#8: reads sampled 0 and 2
+/// clocks after the flag rose leave it set, 4 clocks after clears it.
+const IRQ_HOLD_CLOCKS: u64 = 4;
+
 pub struct Bus {
     pub cart: Cart,
     pub wram: Vec<u8>,
@@ -82,6 +87,7 @@ pub struct Bus {
     irq_latched: bool,
     /// Set by the per-line scan when an H/V IRQ fires; cleared by the $4211 read.
     irq_h_pos: u32,
+    timeup_clock: u64,
     irq_done_line: u32,
 
     // ---- joypads ----
@@ -92,7 +98,9 @@ pub struct Bus {
 
     /// CPU data-bus open bus value.
     pub mdr: u8,
-    dma_pending: bool,
+    /// 0 = idle; 1 = $420B was just written; 2 = start the DMA at the next CPU cycle (the
+    /// DMA begins one CPU cycle after the write: Sour's dma_irq_test).
+    dma_pending: u8,
 }
 
 impl Bus {
@@ -139,13 +147,14 @@ impl Bus {
             nmi_latched: false,
             irq_latched: false,
             irq_h_pos: u32::MAX,
+            timeup_clock: 0,
             irq_done_line: u32::MAX,
             pads: [0; 4],
             joy: [0; 4],
             joy_shift: [0; 2],
             joy_latch: false,
             mdr: 0,
-            dma_pending: false,
+            dma_pending: 0,
         }
     }
 
@@ -298,6 +307,11 @@ impl Bus {
             _ => false,
         };
         if fire {
+            if !self.timeup {
+                // The exact clock H reached the comparator position, not the end of the CPU
+                // cycle that crossed it.
+                self.timeup_clock = self.clock - (self.h - self.irq_h_pos.min(self.h)) as u64;
+            }
             self.timeup = true;
             self.irq_done_line = self.v;
         }
@@ -498,7 +512,11 @@ impl Bus {
             }
             0x4211 => {
                 let v = (self.timeup as u8) << 7 | (self.mdr & 0x7F);
-                self.timeup = false;
+                // While the comparator still matches (the first clocks after the flag rises)
+                // the read can't clear it: it is set again (test_irq #6-#8).
+                if self.clock.saturating_sub(self.timeup_clock) >= IRQ_HOLD_CLOCKS {
+                    self.timeup = false;
+                }
                 v
             }
             0x4212 => {
@@ -582,7 +600,7 @@ impl Bus {
             0x420B => {
                 self.mdmaen = v;
                 if v != 0 {
-                    self.dma_pending = true;
+                    self.dma_pending = 1;
                 }
             }
             0x420C => self.hdmaen = v,
@@ -632,7 +650,7 @@ impl Bus {
 
     /// Runs the general-purpose DMA requested by $420B. The CPU is halted throughout.
     fn run_dma(&mut self) {
-        self.dma_pending = false;
+        self.dma_pending = 0;
         // Align to an 8-clock boundary, then 8 clocks of overhead.
         let align = (8 - (self.clock % 8) as u32) % 8;
         self.advance(align + 8);
@@ -758,8 +776,10 @@ impl Bus {
 
     #[inline]
     fn cpu_cycle(&mut self, clocks: u32) {
-        if self.dma_pending {
-            self.run_dma();
+        match self.dma_pending {
+            0 => {}
+            1 => self.dma_pending = 2,
+            _ => self.run_dma(),
         }
         self.advance(clocks);
         self.alu_step();
@@ -803,3 +823,4 @@ impl CpuBus for Bus {
         self.irq_latched
     }
 }
+
