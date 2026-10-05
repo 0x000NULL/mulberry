@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["snes-core", "snes-test", "snes-frontend"]
+members = ["snes-core", "snes-test", "snes-frontend", "snes-ffi"]
 
 [workspace.package]
 version = "0.1.0"

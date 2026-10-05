@@ -330,6 +330,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "snes-ffi"
+version = "0.1.0"
+dependencies = [
+ "snes-core",
+]
+
+[[package]]
 name = "snes-frontend"
 version = "0.1.0"
 dependencies = [

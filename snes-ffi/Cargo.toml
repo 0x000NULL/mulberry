@@ -1,0 +1,14 @@
+[package]
+name = "snes-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "Mulberry's C ABI for the Fruit Basket iOS app (fruit-basket-ios docs/CORE-ABI.md v1.1, prefix fb_snes_). An rlib: the app's one staticlib, fbcore, links it."
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+snes-core = { path = "../snes-core", features = ["savestate"] }
