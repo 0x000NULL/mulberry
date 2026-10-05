@@ -16,6 +16,9 @@ mod tests;
 
 pub use math::Projection;
 
+/// A traced command: opcode, parameters, results.
+pub type TraceEntry = (u8, Vec<i16>, Vec<u16>);
+
 use crate::cart::{Header, Mapping};
 
 /// SR bits as the SNES sees them (the upper byte of the 16-bit status register).
@@ -98,7 +101,7 @@ pub struct Dsp1 {
     proj: Projection,
     /// Debug trace of completed commands (op, params, outputs); off unless enabled.
     #[cfg_attr(feature = "savestate", serde(skip))]
-    pub trace: Option<Vec<(u8, Vec<i16>, Vec<u16>)>>,
+    pub trace: Option<Vec<TraceEntry>>,
 }
 
 impl Dsp1 {

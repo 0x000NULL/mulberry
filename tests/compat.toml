@@ -48,3 +48,18 @@ name = "Tetris Attack"
 path = "Tetris Attack (USA) (En,Ja).sfc"
 # M6 offset-per-tile: the tutorial board in Mode 2.
 checkpoints = [[2400, "1365ec7427a4c8ac"], [3000, "a7b8c41f4faf82cc"]]
+
+[[title]]
+name = "Super Mario Kart"
+path = "Super Mario Kart (USA).sfc"
+input = "smk-mc1.toml"
+# M8 DSP-1 (HLE): 1500 title; 2700 cup select; 3500 the Mario Circuit 1 start grid (driver view:
+# the boot-time Parameter + Raster perspective tables; karts placed and scaled by Project) and
+# the map view; 3650 racing to the first corner; 3760 in the corner.
+checkpoints = [
+  [1500, "b9231b82523c0a4e"],
+  [2700, "346e01fb076cfc3e"],
+  [3500, "c20ee24a5b25fc12"],
+  [3650, "0bda81cede7aa1b1"],
+  [3760, "40a8c546a3600ebc"],
+]
