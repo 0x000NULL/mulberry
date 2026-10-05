@@ -167,10 +167,9 @@ fn singlestep_65816() {
     };
     let dir = dir.join("65816").join("v1");
     if !dir.is_dir() {
-        if std::env::var("SNES_TESTS_REQUIRED").as_deref() == Ok("1") {
-            panic!("{} missing", dir.display());
-        }
-        eprintln!("{} missing: skipping (scripts/fetch-tests.ps1 -SingleStep)", dir.display());
+        // The 3.2 GB 65816 set is local-only (CI doesn't fetch it, like Crabapple's 65x02), so
+        // its absence is a skip even with SNES_TESTS_REQUIRED=1.
+        eprintln!("{} missing: skipping (local-only; scripts/fetch-tests.ps1 -SingleStep)", dir.display());
         return;
     }
     let full = std::env::var("SNES_SST_FULL").as_deref() == Ok("1");

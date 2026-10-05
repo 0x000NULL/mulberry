@@ -83,11 +83,13 @@ pub struct Bus {
     alu_shift: u32,
     // Interrupt latches
     nmi_edge: bool,
+    nmi_edge_delayed: bool,
     nmi_latched: bool,
     irq_latched: bool,
     /// Set by the per-line scan when an H/V IRQ fires; cleared by the $4211 read.
     irq_h_pos: u32,
     timeup_clock: u64,
+    rdnmi_clock: u64,
     irq_done_line: u32,
 
     // ---- joypads ----
@@ -144,10 +146,12 @@ impl Bus {
             alu_wait: false,
             alu_reload: false,
             nmi_edge: false,
+            nmi_edge_delayed: false,
             nmi_latched: false,
             irq_latched: false,
             irq_h_pos: u32::MAX,
             timeup_clock: 0,
+            rdnmi_clock: 0,
             irq_done_line: u32::MAX,
             pads: [0; 4],
             joy: [0; 4],
@@ -223,6 +227,7 @@ impl Bus {
             consider(HDMA_H);
         }
         if self.v == self.vdisp() {
+            consider(NMI_H);
             consider(AUTOJOY_H);
         }
         consider(self.irq_h_pos);
@@ -242,6 +247,13 @@ impl Bus {
         }
         if h == HDMA_H && self.v < self.vdisp() {
             self.hdma_transfer();
+        }
+        if h == NMI_H && self.v == self.vdisp() {
+            self.rdnmi = true;
+            self.rdnmi_clock = self.clock - (self.h - h) as u64;
+            if self.nmitimen & 0x80 != 0 {
+                self.nmi_edge = true;
+            }
         }
         if h == AUTOJOY_H && self.v == self.vdisp() && self.nmitimen & 1 != 0 {
             self.auto_joypad();
@@ -269,10 +281,6 @@ impl Bus {
             self.ppu.frame_end();
             if !self.ppu.forced_blank {
                 self.ppu.reload_oam_addr();
-            }
-            self.rdnmi = true;
-            if self.nmitimen & 0x80 != 0 {
-                self.nmi_edge = true;
             }
             self.frame_done = true;
             self.frames += 1;
@@ -507,7 +515,10 @@ impl Bus {
         match off {
             0x4210 => {
                 let v = (self.rdnmi as u8) << 7 | (self.mdr & 0x70) | 0x02;
-                self.rdnmi = false;
+                // Like TIMEUP: a read in the first clocks after the flag rises leaves it set.
+                if self.clock.saturating_sub(self.rdnmi_clock) >= IRQ_HOLD_CLOCKS {
+                    self.rdnmi = false;
+                }
                 v
             }
             0x4211 => {
@@ -544,8 +555,10 @@ impl Bus {
                 let was_nmi = self.nmitimen & 0x80 != 0;
                 self.nmitimen = v;
                 if !was_nmi && v & 0x80 != 0 && self.rdnmi {
-                    // Enabling NMI during V-blank with the flag still set fires it.
-                    self.nmi_edge = true;
+                    // Enabling NMI during V-blank with the flag still set fires it, but the
+                    // edge is seen one CPU cycle later: a last-cycle check that begins as this
+                    // write ends misses it (byuu's test_nmi #27).
+                    self.nmi_edge_delayed = true;
                 }
                 if v & 0x30 == 0 {
                     self.timeup = false;
@@ -776,6 +789,10 @@ impl Bus {
 
     #[inline]
     fn cpu_cycle(&mut self, clocks: u32) {
+        if self.nmi_edge_delayed {
+            self.nmi_edge_delayed = false;
+            self.nmi_edge = true;
+        }
         match self.dma_pending {
             0 => {}
             1 => self.dma_pending = 2,
