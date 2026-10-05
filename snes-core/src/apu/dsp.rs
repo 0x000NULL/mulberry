@@ -102,9 +102,9 @@ enum EnvMode {
 
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]
-struct Voice {
+pub(super) struct Voice {
     /// Decoded 15-bit samples: [0..3] the previous block's last three, [3..19] this block.
-    buf: [i16; 19],
+    pub(super) buf: [i16; 19],
     /// Pitch counter: bits 15-12 the sample in the block, 11-4 the Gaussian index.
     counter: u32,
     /// Address of the BRR block being played.
@@ -139,7 +139,7 @@ impl Voice {
 #[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]
 pub struct Dsp {
     regs: Vec<u8>,
-    voices: [Voice; 8],
+    pub(super) voices: [Voice; 8],
     counter: u32,
     /// Noise LFSR, 15 bits.
     noise: u16,
@@ -234,7 +234,7 @@ impl Dsp {
         if rate == 0 {
             return false;
         }
-        (self.counter + RATE_OFFSET[rate]) % RATE_PERIOD[rate] == 0
+        (self.counter + RATE_OFFSET[rate]).is_multiple_of(RATE_PERIOD[rate])
     }
 
     /// Produces one stereo sample, reading BRR data and the echo buffer from (and writing the
@@ -358,7 +358,7 @@ impl Dsp {
         u16::from_le_bytes([aram[a as usize], aram[a.wrapping_add(1) as usize]])
     }
 
-    fn key_on(&mut self, v: usize, aram: &[u8]) {
+    pub(super) fn key_on(&mut self, v: usize, aram: &[u8]) {
         let start = self.dir_entry(aram, v, 0);
         let voice = &mut self.voices[v];
         voice.kon_delay = 5;
@@ -374,7 +374,7 @@ impl Dsp {
     /// Decodes the 16 samples of the block at the voice's address into buf[3..19], after
     /// moving the previous block's last three to buf[0..3]. Sets ENDX when the block carries
     /// the end flag (at the start of decoding, as the hardware does).
-    fn decode_block(&mut self, v: usize, aram: &[u8]) {
+    pub(super) fn decode_block(&mut self, v: usize, aram: &[u8]) {
         let voice = &mut self.voices[v];
         voice.buf.copy_within(16..19, 0);
         let addr = voice.brr_addr;
