@@ -1,0 +1,38 @@
+# M2 gate: timing / DMA / IRQ test ROMs that end by painting the backdrop blue ($7C00) on pass
+# and red ($001F) on fail (byuu's convention). Paths relative to SNES_TESTS_DIR.
+# Failures that are open are listed in docs/COMPAT.md, not here.
+
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/snestest_082506/test_dma.smc"
+note = "4 tests: HDMA kills same-channel DMA, DMA/HDMA overlap"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/snestest_082506/test_irq.smc"
+note = "10 tests: H/V IRQ trigger and TIMEUP read timing"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/snestest_082506/test_nmi.smc"
+note = "27 tests: NMI trigger, RDNMI read timing, $4200 enable/disable edges"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/snestest_082506/test_vram.smc"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/snestest_082506/test_opt.smc"
+[[rom]]
+path = "snes-test-roms/KungFuFurby-test-ROMs/test_irq4200.smc"
+note = "V-IRQ level comparison on $4200 writes"
+[[rom]]
+path = "snes-test-roms/KungFuFurby-test-ROMs/test_irq4209.smc"
+[[rom]]
+path = "snes-test-roms/KungFuFurby-test-ROMs/demo_irqtest.smc"
+note = "6 tests incl. unlatchable H=339 positions"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/nmi_irq/demo_irq.smc"
+[[rom]]
+path = "snes-test-roms/KungFuFurby-test-ROMs/demo_nmitest.smc"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/test_dmavalid_v01/test_dmavalid.smc"
+note = "WRAM <-> $2180 DMA is invalid (matches the hardware .srm)"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/test_mdrhdma/test_mdrhdma.sfc"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/test_mdrhdma2/test_mdrhdma.sfc"
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/test_hdmadisable/test_hdmadisable.smc"

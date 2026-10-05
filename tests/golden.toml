@@ -144,3 +144,34 @@ path = "PeterLemon/CPUTest/CPU/TRN/CPUTRN.sfc"
 frames = 120
 hash = "120f5cdbff237140"
 note = "screen: every row PASS"
+
+# M2: screen-reporting timing tests (reviewed)
+[[rom]]
+path = "snes-test-roms/Sour/SnesTests/dma_irq_test/dma_irq_test.sfc"
+frames = 600
+hash = "4a15251a06e44519"
+note = "screen: all 19 rows match the README (SEI+INC prints $00FF: runTest stz's the high byte, the README's $FFFF is unprintable)"
+
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/muldiv_tests/div_behavior.smc"
+frames = 600
+hash = "e58e874a74a75529"
+note = "screen: Passed"
+
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/muldiv_tests/div_timing.smc"
+frames = 600
+hash = "0eb45b476ff12aff"
+note = "screen: Passed (CRC of the per-cycle table)"
+
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/muldiv_tests/mul_behavior.smc"
+frames = 600
+hash = "5006717daef96b96"
+note = "screen: Passed"
+
+[[rom]]
+path = "snes-test-roms/jonasquinn-test-roms/muldiv_tests/mul_timing.smc"
+frames = 600
+hash = "983119fb1bc35bb8"
+note = "screen: Passed (CRC of the per-cycle table)"

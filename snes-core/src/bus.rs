@@ -88,6 +88,8 @@ pub struct Bus {
     /// Set by the per-line scan when an H/V IRQ fires; cleared by the $4211 read.
     irq_h_pos: u32,
     timeup_clock: u64,
+    /// This line's spilled H-IRQ position from the previous line (see `new_line`).
+    irq_spill_h: u32,
     rdnmi_clock: u64,
     irq_done_line: u32,
 
@@ -149,6 +151,7 @@ impl Bus {
             irq_latched: false,
             irq_h_pos: u32::MAX,
             timeup_clock: 0,
+            irq_spill_h: u32::MAX,
             rdnmi_clock: 0,
             irq_done_line: u32::MAX,
             pads: [0; 4],
@@ -228,6 +231,7 @@ impl Bus {
             consider(AUTOJOY_H);
         }
         consider(self.irq_h_pos);
+        consider(self.irq_spill_h);
         next
     }
 
@@ -258,9 +262,28 @@ impl Bus {
         if h == self.irq_h_pos {
             self.check_irq();
         }
+        if h == self.irq_spill_h {
+            self.irq_spill_h = u32::MAX;
+            if !self.timeup {
+                self.timeup_clock = self.clock - (self.h - h) as u64;
+            }
+            self.timeup = true;
+        }
     }
 
     fn new_line(&mut self) {
+        // An H/HV IRQ whose position (HTIME + the 14-clock comparator delay) lies past the end
+        // of this line fires early on the next one - except after the short NTSC line and the
+        // frame's last line, where dot 339 never matches (demo_irq #6).
+        let mode = (self.nmitimen >> 4) & 3;
+        let lines = timing::lines_per_frame(self.region, self.ppu.interlace(), self.ppu.field);
+        let spill = matches!(mode, 1 | 3)
+            && self.irq_h_pos != u32::MAX
+            && self.irq_h_pos >= self.line_len
+            && self.line_len == LINE_CLOCKS
+            && self.v + 1 < lines
+            && (mode == 1 || self.v == self.vtime as u32);
+        self.irq_spill_h = if spill { self.irq_h_pos - self.line_len } else { u32::MAX };
         self.v += 1;
         let interlace = self.ppu.interlace();
         if self.v >= timing::lines_per_frame(self.region, interlace, self.ppu.field) {
@@ -295,10 +318,21 @@ impl Bus {
             2 => 10,
             // H or HV: HTIME dots in, plus the comparator's 14-clock delay.
             _ if self.htime > 339 => u32::MAX,
+            // (a position past the line's end is handled as a spill into the next line)
             _ => dot_to_h(self.htime as u32) + 14,
         };
         // A position already passed on this line is compared from the next line on.
         self.next_event = self.event_after(self.h);
+    }
+
+    /// V-only IRQs compare V for the whole line: enabling one through $4200 on the matching
+    /// line after the comparator position fires at once, and again after every disable/enable
+    /// pair (test_irq4200). Rewriting VTIME on that line doesn't (demo_irq #3).
+    fn recheck_virq(&mut self) {
+        if (self.nmitimen >> 4) & 3 == 2 && self.v == self.vtime as u32 && self.h >= self.irq_h_pos && !self.timeup {
+            self.timeup = true;
+            self.timeup_clock = self.clock;
+        }
     }
 
     fn check_irq(&mut self) {
@@ -503,9 +537,19 @@ impl Bus {
     }
 
     fn latch_counters(&mut self) {
+        self.latch_counters_at(0);
+    }
+
+    /// Latches the H/V counters as they will be `later` clocks from now.
+    fn latch_counters_at(&mut self, later: u32) {
         let short = self.line_len < LINE_CLOCKS;
-        let dot = h_to_dot(self.h, short);
-        self.ppu.latch_counters(dot, self.v);
+        let (mut h, mut v) = (self.h + later, self.v);
+        if h >= self.line_len {
+            h -= self.line_len;
+            v += 1;
+        }
+        let dot = h_to_dot(h, short);
+        self.ppu.latch_counters(dot, v);
     }
 
     fn read_cpu_reg(&mut self, off: u16) -> u8 {
@@ -561,10 +605,13 @@ impl Bus {
                     self.timeup = false;
                 }
                 self.recompute_irq_pos();
+                self.recheck_virq();
             }
             0x4201 => {
                 if self.wrio & 0x80 != 0 && v & 0x80 == 0 {
-                    self.latch_counters();
+                    // A write takes effect at the end of its cycle, 4 clocks after the point
+                    // reads sample the bus (test_irqb #4: IRQ pushes PCL into $4201).
+                    self.latch_counters_at(4);
                 }
                 self.wrio = v;
             }
@@ -647,6 +694,19 @@ impl Bus {
     }
 
     fn dma_byte(&mut self, ch: usize, a_addr: u32, b_reg: u8) {
+        let bank = a_addr >> 16;
+        let a_is_wram = bank == 0x7E || bank == 0x7F || (bank & 0x40 == 0 && a_addr & 0xFFFF < 0x2000);
+        if b_reg == 0x80 && a_is_wram {
+            // WRAM can't be both ends of a transfer: the $2180 side does nothing (no access, no
+            // address step). WRAM -> $2180 writes nothing; $2180 -> WRAM writes $00 (byuu's
+            // test_dmavalid and its hardware .srm).
+            if self.dma[ch].b_to_a() {
+                self.dma_write_a(a_addr, 0x00);
+            } else {
+                self.mdr = self.dma_read_a(a_addr);
+            }
+            return;
+        }
         if self.dma[ch].b_to_a() {
             let v = self.read_b(b_reg);
             self.dma_write_a(a_addr, v);

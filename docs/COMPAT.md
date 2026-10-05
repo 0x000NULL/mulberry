@@ -4,8 +4,9 @@ Every test ROM in `tests/golden.toml` and `tests/carts.toml`, and every title ch
 its result. Each failure states its cause. "Screen" means the ROM reports only on screen: the
 frame was reviewed and its hash pinned.
 
-**Summary (2026-10-04):** 65816 SingleStepTests 100% (5,120,000, every bus cycle); PeterLemon
-CPUTest 23/23; cartridge mapping 164/164.
+**Summary (2026-10-05):** 65816 SingleStepTests 100% (5,120,000, every bus cycle); PeterLemon
+CPUTest 23/23; cartridge mapping 164/164; M2 timing gate 14/14 backdrop tests + 5 screen tests
+(`tests/timing.toml`, `tests/golden.toml`); blargg spc_timer and spc_mem_access_times pass.
 
 ## CPU
 
@@ -13,6 +14,30 @@ CPUTest 23/23; cartridge mapping 164/164.
 |---|---|---|
 | SingleStepTests 65816 v1 | PASS | 256 opcodes × native + emulation × 10,000; registers, memory and every bus cycle (local only: 3.2 GB; CI runs 1000/op... when the runner exists) |
 | PeterLemon CPUTest/CPU: ADC AND ASL BIT BRA CMP DEC EOR INC JMP LDR LSR MOV MSC ORA PHL PSR RET ROL ROR SBC STR TRN | PASS | screen; MSC's WAI/STP rows ask for a reset, as on hardware |
+
+## Bus, DMA / HDMA, IRQ / NMI timing (M2)
+
+Paths are under `snes-test-roms/` (higan's collection). byuu's tests pass with a blue backdrop.
+
+| Test | Result | Notes |
+|---|---|---|
+| byuu snestest_082506 test_dma | PASS | 4/4: HDMA kills a same-channel DMA |
+| byuu snestest_082506 test_irq | PASS | 10/10: TIMEUP at the comparator clock, 4-clock read hold |
+| byuu snestest_082506 test_nmi | PASS | 27/27: RDNMI + NMI at H=2, $4200 enable edge one cycle late |
+| byuu snestest_082506 test_vram, test_opt | PASS | |
+| test_irq4200 (KungFuFurby) | PASS | V-IRQ compares V for the whole line on $4200 writes |
+| test_irq4209, demo_nmitest | PASS | |
+| demo_irqtest / demo_irq | PASS | 6/6, incl. HTIME=339 spilling into the next line except after the short line and the last line |
+| test_dmavalid | PASS | WRAM <-> $2180 DMA does nothing on the $2180 side; matches the hardware .srm |
+| test_mdrhdma (both), test_hdmadisable | PASS | |
+| Sour dma_irq_test | PASS | 19/19 rows; DMA starts one CPU cycle after the $420B write; CLI/SEI act one instruction late |
+| muldiv_tests div/mul behavior + timing | PASS | the hardware algorithm one bit per CPU cycle, one-cycle start delay |
+| byuu snestest_082506 test_hdma | FAIL (#1) | last OPHCT latch reads $BA, hardware $BB (one dot). DAS/A2A/NTRL and the first latch match; a 2-clock latch lag fixes it but breaks test_irq/test_nmi's calibration. Sub-dot HDMA-init timing |
+| byuu test_hdmatiming | FAIL | 4/12 rows exact (transfer and indirect costs), the rest within �1-2 dots, "position 2" 14 dots: HDMA runs mid-CPU-cycle; running it at the cycle edge with 8-clock alignment + CPU resync was tried and was worse. Open: the CPU/HDMA sync points |
+| test_irqb (disassembly) | FAIL (#5) | #1-#4 pass (incl. IRQ pushes latching through $4201). #5 executes from the APU ports / $2180: the handler's log lands one byte early, i.e. hardware makes one more $2180 read. Hypothesis: the interrupt entry's second dummy cycle is a real read on the 5A22, or the IRQ hits one instruction later |
+| test_hdmasync, test_dot_timing, test_vram_timing, test_oam | not scored | menu programs with no pass/fail screen |
+| Sour timing_test, op_timing_test; SnesSpeedTest | not scored yet | print measured values; reference screenshots exist for SnesSpeedTest (compare in M7) |
+| KungFuFurby irq.smc, nmi.smc | not scored | unknown protocol, no source |
 
 ## Cartridge
 
@@ -25,7 +50,11 @@ CPUTest 23/23; cartridge mapping 164/164.
 
 | Test | Result | Notes |
 |---|---|---|
-| PeterLemon CPUTest/SPC700 (7 ROMs) | FAIL | the APU is a port-echo stub until the SPC700 lands (M5 work in progress) |
+| PeterLemon CPUTest/SPC700 (7 ROMs) | PASS | through the real CPU -> IPL -> SMP path |
+| SingleStepTests SPC700 | PASS | 256,000 tests, registers, memory and bus cycles |
+| blargg spc_timer, spc_mem_access_times | PASS | |
+| blargg spc_smp | all but "verify IPL ROM" | that sub-test CRCs Nintendo's IPL dump; our clean-room IPL can't pass it by design |
+| blargg spc_dsp6 | FAIL (in progress) | the APU branch is at 99/111 (merges with M5) |
 
 ## Titles
 
