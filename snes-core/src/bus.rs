@@ -6,7 +6,7 @@
 //! renderer, HDMA, the DRAM refresh, IRQ/NMI, auto-joypad). The APU runs on catch-up: it is
 //! brought level with the master clock whenever the CPU touches $2140-$217F and at frame end.
 
-use crate::apu_stub::Apu;
+use crate::apu::Apu;
 use crate::cart::{Cart, Region};
 use crate::cpu::CpuBus;
 use crate::dma::{self, Channel};
