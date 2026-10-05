@@ -86,14 +86,14 @@ path = "Kirby Super Star (USA).sfc"
 input = "kss-spring-breeze.toml"
 # M8 SA-1: 1650 the Spring Breeze card; 3000 the story cutscene (Dedede and Kirby); 4800 / 5150
 # the copy-ability tutorial (sprites, ability effects, text box).
-checkpoints = [[1650, "28f307861c00f623"], [3000, "17034caee57d60ff"], [4800, "29ccd7665bd27c93"], [5150, "ebb89fb8f9dd4d39"]]
+checkpoints = [[1650, "28f307861c00f623"], [3000, "17034caee57d60ff"], [4800, "5902b505c340ebb5"], [5150, "ebb89fb8f9dd4d39"]]
 
 [[title]]
 name = "Super Mario RPG: Legend of the Seven Stars"
 path = "Super Mario RPG - Legend of the Seven Stars (USA).sfc"
 # M8 SA-1: the opening with no input: 1200 Peach in the garden, 1800 "HELP!", 2400 Mario on the
 # path to Bowser's Keep.
-checkpoints = [[1200, "3ea0f8ec07af5d56"], [1800, "c947a8be9b248bd3"], [2400, "f3d1d3a4d78131bb"]]
+checkpoints = [[1200, "336c85bcaf86fc37"], [1800, "c947a8be9b248bd3"], [2400, "a0b9a115265411a3"]]
 
 [[title]]
 name = "Star Fox (Rev 2)"

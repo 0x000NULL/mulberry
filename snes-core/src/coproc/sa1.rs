@@ -136,7 +136,10 @@ impl Sa1 {
     fn snes_occupies(&mut self, addr: u32) {
         let dev = Self::device(Side::Snes, addr);
         if dev != 255 {
-            let len = [dbg("MB_CR", 4), dbg("MB_CB", 8), dbg("MB_CI", 6)][dev as usize];
+            // How long the SNES CPU's access holds the device, fitted to SnesSpeedTest's
+            // hardware rates (ROM/ROM 5.43, I-RAM/I-RAM 3.74, BW-RAM/BW-RAM 2.68 MHz; we give
+            // 5.51, 3.77, 2.75).
+            let len = [16, 12, 12][dev as usize];
             self.st.snes_dev = dev;
             self.st.snes_until = self.st.last_target + len;
         }
@@ -715,10 +718,14 @@ impl CpuBus for Sa1Bus<'_> {
         let off = addr & 0xFFFF;
         let bwram = (0x40..=0x5F).contains(&bank) || (0x60..=0x6F).contains(&bank) || (bank & 0x40 == 0 && (0x6000..0x8000).contains(&off));
         let dev = Sa1::device(Side::Sa1, addr);
-        if dev == st.snes_dev && st.clock < st.snes_until {
+        let contended = dev == st.snes_dev && st.clock < st.snes_until;
+        if contended && dev != 0 {
+            // I-RAM / BW-RAM: wait for the SNES CPU's access to finish.
             st.clock = st.snes_until;
         }
-        st.clock += if bwram { 4 } else { 2 };
+        // ROM is shared by time-slicing: while the SNES CPU reads it, an SA-1 ROM access takes
+        // a whole 5.37 MHz cycle (SnesSpeedTest README, note 2).
+        st.clock += if bwram { 4 } else if contended { 4 } else { 2 };
         if let Some(v) = v {
             st.mdr = v;
             return v;
@@ -759,6 +766,3 @@ impl CpuBus for Sa1Bus<'_> {
     }
 }
 
-fn dbg(name: &str, default: u64) -> u64 {
-    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
-}
