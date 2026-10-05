@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- SA-1 support (a second 65816 at 10.74 MHz with I-RAM, BW-RAM and its bitmap view, the Super
+  MMC, maths, timer, DMA and character conversion): Super Mario RPG and Kirby Super Star run.
+  absindx's hardware-verified SA-1 RAM protection test passes (222/222).
+
 ## v0.1.1 — 2026-10-05
 
 - DSP-1 support (high-level emulation from Nintendo's documentation, no firmware dump):

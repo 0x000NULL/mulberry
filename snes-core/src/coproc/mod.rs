@@ -28,7 +28,7 @@ impl Coproc {
     /// The chip for a cartridge, from its header.
     pub fn for_header(header: &Header) -> Coproc {
         if header.has_chip(Chip::Sa1) {
-            return Coproc::Sa1(Box::new(sa1::Sa1::new()));
+            return Coproc::Sa1(Box::default());
         }
         if header.has_chip(Chip::SuperFx) {
             return Coproc::SuperFx(Box::default());

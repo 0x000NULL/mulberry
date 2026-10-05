@@ -71,3 +71,31 @@ fn roundtrip_smw() {
     snes_test::run_with_input(&mut snes, &tail, 90, |_, _| {}).unwrap();
     assert_eq!(snes_test::frame_hash(&snes), want);
 }
+
+/// SA-1 state (the second CPU, I-RAM, registers) round-trips: Kirby Super Star mid-tutorial.
+#[test]
+fn roundtrip_sa1() {
+    let Some(roms) = std::env::var_os("MULBERRY_ROMS") else { return };
+    let path = std::path::Path::new(&roms).join("Kirby Super Star (USA).sfc");
+    if !path.exists() {
+        return;
+    }
+    let script = snes_test::InputScript::load(std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../tests/inputs/kss-spring-breeze.toml"
+    )))
+    .unwrap();
+    let data = snes_test::load_rom(&path).unwrap();
+    let mut snes = snes_core::Snes::from_rom(&data).unwrap();
+    snes_test::run_with_input(&mut snes, &script, 4700, |_, _| {}).unwrap();
+    let state = snes.save_state();
+    for _ in 0..120 {
+        snes.run_frame();
+    }
+    let want = snes_test::frame_hash(&snes);
+    snes.load_state(&state).unwrap();
+    for _ in 0..120 {
+        snes.run_frame();
+    }
+    assert_eq!(snes_test::frame_hash(&snes), want);
+}

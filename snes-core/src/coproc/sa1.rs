@@ -148,8 +148,10 @@ impl Sa1 {
                 break;
             }
             let start = self.st.clock;
-            let mut bus = Sa1Bus { st: &mut self.st, rom, bw };
-            self.cpu.step(&mut bus);
+            // The CPU steps against the rest of the chip: take it out for the step.
+            let mut cpu = std::mem::take(&mut self.cpu);
+            cpu.step(&mut Sa1Bus { s: self, rom, bw });
+            self.cpu = cpu;
             let spent = self.st.clock - start;
             self.tick_timer(spent);
         }
@@ -183,8 +185,9 @@ impl Sa1 {
         }
         let bank = (addr >> 16) as u8;
         let off = addr & 0xFFFF;
-        if (0x40..=0x5F).contains(&bank) {
-            // BW-RAM shows through all of $40-$5F (absindx ID 155-162; fullsnes says $40-$4F).
+        let bw_top = if side == Side::Sa1 { 0x5F } else { 0x4F };
+        if (0x40..=bw_top).contains(&bank) {
+            // BW-RAM: $40-$4F on the SNES side, $40-$5F on the SA-1 side (absindx ID 155-162).
             // The protection compares an 18-bit (256 KiB) address, whatever the board's size.
             let raw = (((bank as usize) & 0x1F) << 16 | off as usize) & 0x3FFFF;
             return Some(BwAccess::Byte(raw % len, raw));
@@ -334,11 +337,15 @@ impl Sa1 {
                     st.cfr_irq |= 0x10;
                     st.sa1_nmi_edge = true;
                 }
+                if v & 0x20 != 0 {
+                    // Holding the SA-1 in reset clears its I-RAM write enables (absindx ID 221).
+                    st.ciwp = 0;
+                }
                 if old & 0x20 != 0 && v & 0x20 == 0 {
                     // Released from reset: start at CRV.
-                    self.cpu = Cpu::new();
-                    let mut bus = Sa1Bus { st: &mut self.st, rom, bw };
-                    self.cpu.reset(&mut bus);
+                    let mut cpu = Cpu::new();
+                    cpu.reset(&mut Sa1Bus { s: self, rom, bw });
+                    self.cpu = cpu;
                 }
             }
             (Side::Snes, 0x2201) => st.sie = v,
@@ -647,66 +654,58 @@ enum BwAccess {
     Pixel(usize),
 }
 
-/// The SA-1 CPU's view of the cartridge.
+/// The SA-1 CPU's view of the cartridge (the CPU itself is taken out of `s` while it steps).
 struct Sa1Bus<'a> {
-    st: &'a mut State,
+    s: &'a mut Sa1,
     rom: &'a [u8],
     bw: &'a mut [u8],
 }
 
-impl Sa1Bus<'_> {
-    /// Reuses the shared map through a temporary `Sa1` borrow of the state.
-    fn with<R>(&mut self, f: impl FnOnce(&mut Sa1, &[u8], &mut [u8]) -> R) -> R {
-        let mut s = Sa1 { cpu: Cpu::new(), st: std::mem::take(self.st) };
-        let r = f(&mut s, self.rom, self.bw);
-        *self.st = s.st;
-        r
-    }
-}
-
 impl CpuBus for Sa1Bus<'_> {
     fn read(&mut self, addr: u32) -> u8 {
+        let st = &mut self.s.st;
         // Vectors come from the SA-1's own registers.
         let v = match addr & 0xFF_FFFF {
-            0xFFFC | 0xFFFD => Some((self.st.crv >> ((addr & 1) * 8)) as u8),
-            0xFFEA | 0xFFEB | 0xFFFA | 0xFFFB => Some((self.st.cnv >> ((addr & 1) * 8)) as u8),
-            0xFFEE | 0xFFEF | 0xFFFE | 0xFFFF => Some((self.st.civ >> ((addr & 1) * 8)) as u8),
+            0xFFFC | 0xFFFD => Some((st.crv >> ((addr & 1) * 8)) as u8),
+            0xFFEA | 0xFFEB | 0xFFFA | 0xFFFB => Some((st.cnv >> ((addr & 1) * 8)) as u8),
+            0xFFEE | 0xFFEF | 0xFFFE | 0xFFFF => Some((st.civ >> ((addr & 1) * 8)) as u8),
             _ => None,
         };
         let bank = (addr >> 16) as u8;
         let off = addr & 0xFFFF;
         let bwram = (0x40..=0x5F).contains(&bank) || (0x60..=0x6F).contains(&bank) || (bank & 0x40 == 0 && (0x6000..0x8000).contains(&off));
-        self.st.clock += if bwram { 4 } else { 2 };
+        st.clock += if bwram { 4 } else { 2 };
         if let Some(v) = v {
-            self.st.mdr = v;
+            st.mdr = v;
             return v;
         }
-        let v = self.with(|s, rom, bw| s.read(Side::Sa1, addr, rom, bw)).unwrap_or(self.st.mdr);
-        self.st.mdr = v;
+        let v = self.s.read(Side::Sa1, addr, self.rom, self.bw).unwrap_or(self.s.st.mdr);
+        self.s.st.mdr = v;
         v
     }
 
     fn write(&mut self, addr: u32, value: u8) {
-        self.st.clock += 2;
-        self.st.mdr = value;
-        self.with(|s, rom, bw| s.write(Side::Sa1, addr, value, rom, bw));
+        self.s.st.clock += 2;
+        self.s.st.mdr = value;
+        self.s.write(Side::Sa1, addr, value, self.rom, self.bw);
     }
 
     fn idle(&mut self) {
-        self.st.clock += 2;
+        self.s.st.clock += 2;
     }
 
     fn last_cycle(&mut self) {}
 
     fn take_nmi(&mut self) -> bool {
-        if self.st.sa1_nmi_edge && self.st.cie & 0x10 != 0 {
-            self.st.sa1_nmi_edge = false;
+        let st = &mut self.s.st;
+        if st.sa1_nmi_edge && st.cie & 0x10 != 0 {
+            st.sa1_nmi_edge = false;
             return true;
         }
         false
     }
 
     fn irq_pending(&mut self) -> bool {
-        self.st.cfr_irq & self.st.cie & 0xE0 != 0
+        self.s.st.cfr_irq & self.s.st.cie & 0xE0 != 0
     }
 }
