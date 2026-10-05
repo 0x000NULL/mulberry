@@ -130,32 +130,32 @@ fn sample_setup(aram: &mut [u8], header: u8, data: &[u8; 8]) {
 
 #[test]
 fn brr_decode() {
-    let mut apu = Apu::new();
-    let b = &mut apu.bus;
-    // Shift 12, filter 0, end+loop; nibbles 7, -8, 1, -1, then shift 13+ behaviour separately.
-    sample_setup(&mut b.aram, 0xC3, &[0x78, 0x1F, 0, 0, 0, 0, 0, 0]);
-    b.dsp.write(0x5D, 0x02);
-    b.dsp.write(0x04, 0x00);
-    b.dsp.key_on(0, &b.aram);
-    b.dsp.decode_block(0, &b.aram);
-    let buf = b.dsp.voices[0].buf;
-    assert_eq!(&buf[3..7], &[0x3800, -0x4000, 0x0800, -0x0800]);
-    assert_ne!(b.dsp.read(0x7C) & 1, 0, "ENDX set at the start of an end block");
+    use dsp::brr_sample;
+    // Shift 12, filter 0: nybbles 7, -8, 1, -1.
+    assert_eq!(
+        [7, -8, 1, -1].map(|n| brr_sample(n, 12, 0, 0, 0)),
+        [0x3800, -0x4000, 0x0800, -0x0800]
+    );
+    // Shift 13+: as nybble SAR 3 at shift 12.
+    assert_eq!(brr_sample(7, 13, 0, 0, 0), 0);
+    assert_eq!(brr_sample(-8, 13, 0, 0, 0), -2048);
+    // Filter 1: s + p1 - p1/16.
+    let p1 = 0x3800;
+    assert_eq!(brr_sample(0, 12, 1, p1, 0), p1 + ((-p1) >> 4));
+    // Past 15 bits the sign is lost: $73FF wraps to -$0C01.
+    assert_eq!(brr_sample(7, 12, 1, 0x3FFF, 0), -0x0C01);
+    // Past 16 bits it clamps to $7FFF first, which then wraps to -1.
+    assert_eq!(brr_sample(7, 12, 2, 0x3FFF, -0x4000), -1);
+}
 
-    // Shift 13: decodes as nibble SAR 3 at shift 12.
-    sample_setup(&mut b.aram, 0xD0, &[0x78, 0, 0, 0, 0, 0, 0, 0]);
-    b.dsp.key_on(0, &b.aram);
-    b.dsp.decode_block(0, &b.aram);
-    assert_eq!(&b.dsp.voices[0].buf[3..5], &[0, -2048]);
-
-    // Filter 1 against the previous sample: new = s + p1 - p1/16 (p1 = 0x3800 from 7 << 11).
-    sample_setup(&mut b.aram, 0xC4, &[0x70, 0, 0, 0, 0, 0, 0, 0]);
-    b.dsp.key_on(0, &b.aram);
-    b.dsp.decode_block(0, &b.aram);
-    let p1 = 0x3800i32;
-    let want2 = p1 + ((-p1) >> 4); // second sample: nibble 0 plus the filtered first
-    assert_eq!(b.dsp.voices[0].buf[3] as i32, 0x3800);
-    assert_eq!(b.dsp.voices[0].buf[4] as i32, want2);
+/// Steps the DSP until it finishes a sample.
+fn sample(b: &mut ApuBus) -> (i16, i16) {
+    loop {
+        b.dsp.step(&mut b.aram);
+        if let Some(s) = b.dsp.sample_ready.take() {
+            return s;
+        }
+    }
 }
 
 fn start_voice(apu: &mut Apu, flg: u8) {
@@ -184,7 +184,7 @@ fn voice_makes_sound() {
     let b = &mut apu.bus;
     let mut peak = 0i32;
     for _ in 0..2000 {
-        let (l, r) = b.dsp.sample(&mut b.aram);
+        let (l, r) = sample(b);
         assert_eq!(l, r);
         peak = peak.max((l as i32).abs());
     }
@@ -195,7 +195,7 @@ fn voice_makes_sound() {
     // KOFF: the release takes the envelope down by 8 a sample.
     b.dsp.write(0x5C, 0x01);
     for _ in 0..300 {
-        b.dsp.sample(&mut b.aram);
+        sample(b);
     }
     assert_eq!(b.dsp.read(0x08), 0);
 
@@ -216,7 +216,7 @@ fn mute_and_soft_reset() {
     start_voice(&mut apu, 0xE0);
     let b = &mut apu.bus;
     for _ in 0..500 {
-        assert_eq!(b.dsp.sample(&mut b.aram), (0, 0));
+        assert_eq!(sample(b), (0, 0));
     }
 }
 
@@ -235,7 +235,7 @@ fn echo_writes_into_aram() {
     d.write(0x2C, 0x7F); // EVOL
     d.write(0x3C, 0x7F);
     for _ in 0..1500 {
-        b.dsp.sample(&mut b.aram);
+        sample(b);
     }
     let buf = &b.aram[0x4000..0x4800];
     assert!(buf.iter().any(|&x| x != 0x55), "echo buffer written");
@@ -246,7 +246,7 @@ fn echo_writes_into_aram() {
     b.dsp.write(0x6C, 0x20);
     b.aram[0x4000..0x4800].fill(0x11);
     for _ in 0..600 {
-        b.dsp.sample(&mut b.aram);
+        sample(b);
     }
     assert!(b.aram[0x4000..0x4800].iter().all(|&x| x == 0x11));
 }
@@ -259,7 +259,7 @@ fn noise_and_pitch_modulation_run() {
     b.dsp.write(0x3D, 0x01); // NON voice 0
     let mut seen = std::collections::HashSet::new();
     for _ in 0..1000 {
-        seen.insert(b.dsp.sample(&mut b.aram).0);
+        seen.insert(sample(b).0);
     }
     assert!(seen.len() > 50, "noise varies ({} values)", seen.len());
 }

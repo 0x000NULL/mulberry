@@ -1,6 +1,6 @@
 //! The S-DSP: eight BRR voices, envelopes, noise, pitch modulation, echo with its FIR filter,
-//! and the mixer. One call to [`Dsp::sample`] produces one 32 kHz stereo sample (the DSP's
-//! 32-cycle period); register writes from the SMP take effect at the next sample.
+//! and the mixer. [`Dsp::step`] runs one of the 32 steps (one SMP cycle each) that make a
+//! 32 kHz stereo sample, so register writes land at the step the hardware reads them.
 //!
 //! Every formula follows fullsnes ("SNES APU DSP BRR Samples / Pitch / ADSR/Gain / Volume /
 //! Control / Echo Registers"). Sample values inside the voice path are 15-bit, as on the chip.
@@ -94,65 +94,117 @@ const COUNTER_RANGE: u32 = 0x7800;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]
 enum EnvMode {
+    Release,
     Attack,
     Decay,
     Sustain,
-    Release,
 }
 
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]
 pub(super) struct Voice {
-    /// Decoded 15-bit samples: [0..3] the previous block's last three, [3..19] this block.
-    pub(super) buf: [i16; 19],
-    /// Pitch counter: bits 15-12 the sample in the block, 11-4 the Gaussian index.
-    counter: u32,
-    /// Address of the BRR block being played.
+    /// Ring of the last 12 decoded 15-bit samples; BRR decodes 4 at a time into it.
+    pub(super) buf: [i16; 12],
+    /// Where the next 4 decoded samples go (0, 4 or 8).
+    buf_pos: usize,
+    /// Pitch counter: bits 14-12 pick the sample, 11-4 the Gaussian index (max $7FFF).
+    interp_pos: u32,
+    /// The BRR block being played, and the offset of its next data byte (1, 3, 5, 7).
     brr_addr: u16,
-    /// Header of the BRR block being played.
-    brr_header: u8,
-    /// Samples left before a keyed-on voice starts (5 after KON).
+    brr_offset: u16,
+    /// Samples left in the key-on sequence (5 after KON).
     kon_delay: u8,
     mode: EnvMode,
     /// 11-bit envelope level.
     env: i32,
-    /// Last 15-bit output (after the envelope): PMON's input for the next voice.
-    out: i32,
+    /// The level GAIN bent-increase compares against: the last computed level, clipped to
+    /// 11 bits, which can differ from `env` after a negative result.
+    hidden_env: i32,
+    /// ENVX as it will be written at this voice's V9.
+    t_envx_out: u8,
 }
 
 impl Voice {
     fn new() -> Voice {
         Voice {
-            buf: [0; 19],
-            counter: 0,
+            buf: [0; 12],
+            buf_pos: 0,
+            interp_pos: 0,
             brr_addr: 0,
-            brr_header: 0,
+            brr_offset: 1,
             kon_delay: 0,
             mode: EnvMode::Release,
             env: 0,
-            out: 0,
+            hidden_env: 0,
+            t_envx_out: 0,
         }
     }
 }
 
+/// The S-DSP, stepped once per SMP cycle: 32 steps make one output sample.
+///
+/// The step schedule follows the fullsnes "SNES APU Low Level Timings" chart (whose T numbers
+/// are these steps plus one). Each voice's work is split into phases V1-V9:
+///
+/// - V1 SRCN read: the DIR table entry address is formed
+/// - V2 DIR entry (start address on key-on, else loop address), ADSR1, PITCHL
+/// - V3 PITCHH, the BRR header and data byte, PMON, ADSR2/GAIN, FLG.7, the output sample,
+///   the envelope, BRR decoding and the pitch counter (split into V3a/V3b/V3c for voice 0,
+///   whose V3 straddles the echo steps)
+/// - V4 the left mix (VOLL), V5 the right mix (VOLR) and the ENDX flag, V6 OUTX latched,
+///   V7 ENDX written, V8 OUTX written, V9 ENVX written
+///
+/// Echo and global work happens at steps 22-30.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]
 pub struct Dsp {
     regs: Vec<u8>,
     pub(super) voices: [Voice; 8],
+    /// Step within the sample, 0-31.
+    step: u8,
+    /// The envelope/noise rate counter.
     counter: u32,
     /// Noise LFSR, 15 bits.
-    noise: u16,
-    /// KON as written, consumed at the next 16 kHz poll.
-    kon_pending: u8,
-    /// KON/KOFF are polled every other sample.
-    poll_phase: bool,
-    hist_l: [i16; 8],
-    hist_r: [i16; 8],
-    fir_pos: usize,
-    /// Echo ring position in 4-byte entries, and its length (latched when it wraps to 0).
-    echo_idx: u32,
-    echo_len: u32,
+    noise: i32,
+    /// KON bits written since they were last taken.
+    new_kon: u8,
+    /// KON/KOFF are acted on every other sample.
+    every_other_sample: bool,
+    kon: u8,
+    t_koff: u8,
+    // Values latched by one step for a later one.
+    t_pmon: u8,
+    t_non: u8,
+    t_eon: u8,
+    t_dir: u8,
+    t_esa: u8,
+    t_echo_enabled: bool,
+    t_dir_addr: u16,
+    t_brr_next_addr: u16,
+    t_adsr0: u8,
+    t_brr_header: u8,
+    t_brr_byte: u8,
+    t_pitch: u32,
+    /// The current voice's output after the envelope (16-bit, bit 0 clear); PMON's input
+    /// for the next voice.
+    t_output: i32,
+    t_looped: u8,
+    t_srcn: u8,
+    endx_buf: u8,
+    envx_buf: u8,
+    outx_buf: u8,
+    t_main_out: [i32; 2],
+    t_echo_out: [i32; 2],
+    t_echo_in: [i32; 2],
+    // Echo.
+    t_echo_ptr: u16,
+    echo_offset: u32,
+    echo_length: u32,
+    echo_hist: [[i32; 2]; 8],
+    echo_hist_pos: usize,
+    /// The output sample being built, and the finished one.
+    out: [i32; 2],
+    pub(super) sample_ready: Option<(i16, i16)>,
 }
 
 impl Default for Dsp {
@@ -166,26 +218,46 @@ fn clamp16(v: i32) -> i32 {
     v.clamp(-0x8000, 0x7FFF)
 }
 
-/// 15-bit wrap: bit 15 is dropped and bit 14 becomes the sign.
-#[inline]
-fn wrap15(v: i32) -> i32 {
-    (((v as i16) << 1) >> 1) as i32
-}
-
 impl Dsp {
     pub fn new() -> Dsp {
         let mut d = Dsp {
             regs: vec![0; 128],
             voices: std::array::from_fn(|_| Voice::new()),
+            step: 0,
             counter: 0,
             noise: 0x4000,
-            kon_pending: 0,
-            poll_phase: false,
-            hist_l: [0; 8],
-            hist_r: [0; 8],
-            fir_pos: 0,
-            echo_idx: 0,
-            echo_len: 0,
+            new_kon: 0,
+            every_other_sample: true,
+            kon: 0,
+            t_koff: 0,
+            t_pmon: 0,
+            t_non: 0,
+            t_eon: 0,
+            t_dir: 0,
+            t_esa: 0,
+            t_echo_enabled: false,
+            t_dir_addr: 0,
+            t_brr_next_addr: 0,
+            t_adsr0: 0,
+            t_brr_header: 0,
+            t_brr_byte: 0,
+            t_pitch: 0,
+            t_output: 0,
+            t_looped: 0,
+            t_srcn: 0,
+            endx_buf: 0,
+            envx_buf: 0,
+            outx_buf: 0,
+            t_main_out: [0; 2],
+            t_echo_out: [0; 2],
+            t_echo_in: [0; 2],
+            t_echo_ptr: 0,
+            echo_offset: 0,
+            echo_length: 0,
+            echo_hist: [[0; 2]; 8],
+            echo_hist_pos: 0,
+            out: [0; 2],
+            sample_ready: None,
         };
         d.reset();
         d
@@ -197,12 +269,17 @@ impl Dsp {
         for v in &mut self.voices {
             *v = Voice::new();
         }
+        self.step = 0;
         self.counter = 0;
         self.noise = 0x4000;
-        self.kon_pending = 0;
-        self.poll_phase = false;
-        self.echo_idx = 0;
-        self.echo_len = 0;
+        self.new_kon = 0;
+        self.every_other_sample = true;
+        self.kon = 0;
+        self.echo_offset = 0;
+        self.echo_length = 0;
+        self.echo_hist = [[0; 2]; 8];
+        self.echo_hist_pos = 0;
+        self.sample_ready = None;
     }
 
     pub fn read(&self, addr: u8) -> u8 {
@@ -214,13 +291,17 @@ impl Dsp {
         if a >= 0x80 {
             return; // $80-$FF are read-only mirrors
         }
+        self.regs[a] = v;
         match a {
-            reg::ENDX => self.regs[a] = 0, // any write acknowledges every flag
-            reg::KON => {
-                self.regs[a] = v;
-                self.kon_pending = v;
+            reg::ENDX => {
+                // Any write acknowledges every flag, and the pending copy with it.
+                self.endx_buf = 0;
+                self.regs[a] = 0;
             }
-            _ => self.regs[a] = v,
+            reg::KON => self.new_kon = v,
+            _ if a & 0x0F == reg::ENVX => self.envx_buf = v,
+            _ if a & 0x0F == reg::OUTX => self.outx_buf = v,
+            _ => {}
         }
     }
 
@@ -237,293 +318,491 @@ impl Dsp {
         (self.counter + RATE_OFFSET[rate]).is_multiple_of(RATE_PERIOD[rate])
     }
 
-    /// Produces one stereo sample, reading BRR data and the echo buffer from (and writing the
-    /// echo buffer to) `aram`.
-    pub fn sample(&mut self, aram: &mut [u8]) -> (i16, i16) {
-        self.counter = if self.counter == 0 { COUNTER_RANGE - 1 } else { self.counter - 1 };
+    /// One step (one SMP cycle). After step 31 the finished stereo sample is in
+    /// `sample_ready`.
+    pub fn step(&mut self, ram: &mut [u8]) {
+        match self.step {
+            0 => {
+                self.v5(0, ram);
+                self.v2(1, ram);
+            }
+            1 => {
+                self.v6(0);
+                self.v3(1, ram);
+            }
+            // Steps 2-19: voice k's V7, voice k+1's V4 and V1 of voice k+3 (or V8/V5/V2,
+            // V9/V6/V3) in a repeating pattern of three.
+            2..=19 => {
+                let k = (self.step as usize - 2) / 3;
+                match (self.step - 2) % 3 {
+                    0 => {
+                        self.v7(k);
+                        self.v4(k + 1);
+                        self.v1((k + 3) & 7);
+                    }
+                    1 => {
+                        self.v8(k);
+                        self.v5(k + 1, ram);
+                        self.v2(k + 2, ram);
+                    }
+                    _ => {
+                        self.v9(k);
+                        self.v6(k + 1);
+                        self.v3(k + 2, ram);
+                    }
+                }
+            }
+            20 => {
+                self.v7(6);
+                self.v4(7);
+                self.v1(1);
+            }
+            21 => {
+                self.v8(6);
+                self.v5(7, ram);
+                self.v2(0, ram);
+            }
+            22 => {
+                self.v3a(0);
+                self.v9(6);
+                self.v6(7);
+                self.echo22(ram);
+            }
+            23 => {
+                self.v7(7);
+                self.echo23(ram);
+            }
+            24 => {
+                self.v8(7);
+                self.echo24();
+            }
+            25 => {
+                self.v3b(0, ram);
+                self.v9(7);
+                self.echo25();
+            }
+            26 => self.echo26(),
+            27 => {
+                self.misc27();
+                self.echo27();
+            }
+            28 => {
+                self.misc28();
+                self.echo28();
+            }
+            29 => {
+                self.misc29();
+                self.echo29(ram);
+            }
+            30 => {
+                self.misc30();
+                self.v3c(0, ram);
+                self.echo30(ram);
+            }
+            _ => {
+                self.v4(0);
+                self.v1(2);
+            }
+        }
+        self.step = (self.step + 1) & 31;
+    }
 
-        let flg = self.regs[reg::FLG];
-        if self.rate_fires((flg & 0x1F) as u32) {
-            let n = self.noise;
-            self.noise = ((n >> 1) & 0x3FFF) | (((n ^ (n >> 1)) & 1) << 14);
+    // ---- voices ------------------------------------------------------------------------
+
+    fn v1(&mut self, v: usize) {
+        self.t_dir_addr = (self.t_dir as u16) << 8 | (self.vreg(v, reg::SRCN) as u16) << 2;
+        self.t_srcn = self.vreg(v, reg::SRCN);
+    }
+
+    fn v2(&mut self, v: usize, ram: &[u8]) {
+        // Key-on reads the start address, otherwise the loop address.
+        let entry = self.t_dir_addr.wrapping_add(if self.voices[v].kon_delay != 0 { 0 } else { 2 });
+        self.t_brr_next_addr =
+            u16::from_le_bytes([ram[entry as usize], ram[entry.wrapping_add(1) as usize]]);
+        self.t_adsr0 = self.vreg(v, reg::ADSR1);
+        self.t_pitch = self.vreg(v, reg::PITCHL) as u32;
+    }
+
+    fn v3(&mut self, v: usize, ram: &mut [u8]) {
+        self.v3a(v);
+        self.v3b(v, ram);
+        self.v3c(v, ram);
+    }
+
+    fn v3a(&mut self, v: usize) {
+        self.t_pitch |= (self.vreg(v, reg::PITCHH) as u32 & 0x3F) << 8;
+    }
+
+    fn v3b(&mut self, v: usize, ram: &[u8]) {
+        let voice = &self.voices[v];
+        self.t_brr_byte = ram[voice.brr_addr.wrapping_add(voice.brr_offset) as usize];
+        self.t_brr_header = ram[voice.brr_addr as usize];
+    }
+
+    fn v3c(&mut self, v: usize, ram: &[u8]) {
+        let bit = 1u8 << v;
+        // Pitch modulation by the previous voice's output.
+        if self.t_pmon & bit != 0 {
+            self.t_pitch =
+                (self.t_pitch as i32 + (((self.t_output >> 5) * self.t_pitch as i32) >> 10)) as u32;
         }
 
-        // KON / KOFF at 16 kHz.
-        self.poll_phase = !self.poll_phase;
-        let (kon, koff) = if self.poll_phase {
-            let k = self.kon_pending;
-            self.kon_pending = 0;
-            (k, self.regs[reg::KOFF])
+        if self.voices[v].kon_delay != 0 {
+            if self.voices[v].kon_delay == 5 {
+                let voice = &mut self.voices[v];
+                voice.brr_addr = self.t_brr_next_addr;
+                voice.brr_offset = 1;
+                voice.buf_pos = 0;
+                self.t_brr_header = 0; // the header isn't acted on yet
+            }
+            let voice = &mut self.voices[v];
+            voice.env = 0;
+            voice.hidden_env = 0;
+            voice.interp_pos = 0;
+            voice.kon_delay -= 1;
+            // Three of the four remaining key-on samples decode 4 samples each.
+            if voice.kon_delay & 3 != 0 {
+                voice.interp_pos = 0x4000;
+            }
+            self.t_pitch = 0;
+        }
+
+        // The sample: Gaussian interpolation, or the noise generator.
+        let mut output = if self.t_non & bit != 0 {
+            ((self.noise << 1) as i16) as i32
         } else {
-            (0, 0)
+            self.interpolate(v)
         };
+        // Envelope.
+        output = ((output * self.voices[v].env) >> 11) & !1;
+        self.t_output = output;
+        self.voices[v].t_envx_out = (self.voices[v].env >> 4) as u8;
 
-        let (mut main_l, mut main_r, mut echo_l, mut echo_r) = (0i32, 0i32, 0i32, 0i32);
-        let pmon = self.regs[reg::PMON];
-        let non = self.regs[reg::NON];
-        let eon = self.regs[reg::EON];
-        let mut prev_out = 0i32;
-        for v in 0..8 {
-            let bit = 1u8 << v;
-            // 1. KOFF / soft reset, 2. KON.
-            if flg & 0x80 != 0 {
+        // Immediate silence: soft reset, or a block that ends without looping.
+        if self.regs[reg::FLG] & 0x80 != 0 || self.t_brr_header & 3 == 1 {
+            let voice = &mut self.voices[v];
+            voice.mode = EnvMode::Release;
+            voice.env = 0;
+        }
+
+        if self.every_other_sample {
+            if self.t_koff & bit != 0 {
                 self.voices[v].mode = EnvMode::Release;
-                self.voices[v].env = 0;
             }
-            if koff & bit != 0 {
-                self.voices[v].mode = EnvMode::Release;
-            }
-            if kon & bit != 0 {
-                self.key_on(v, aram);
-            }
-
-            let out = self.run_voice(v, aram, prev_out, pmon & bit != 0 && v > 0, non & bit != 0);
-            prev_out = out;
-
-            let voll = self.vreg(v, reg::VOLL) as i8 as i32;
-            let volr = self.vreg(v, reg::VOLR) as i8 as i32;
-            let l = (out * voll) >> 6;
-            let r = (out * volr) >> 6;
-            main_l = clamp16(main_l + l);
-            main_r = clamp16(main_r + r);
-            if eon & bit != 0 {
-                echo_l = clamp16(echo_l + l);
-                echo_r = clamp16(echo_r + r);
+            if self.kon & bit != 0 {
+                self.voices[v].kon_delay = 5;
+                self.voices[v].mode = EnvMode::Attack;
             }
         }
 
-        // Echo: read the oldest entry, filter, mix, write the new one.
-        let base = (self.regs[reg::ESA] as u32) << 8;
-        let addr = (base + self.echo_idx * 4) & 0xFFFF;
-        let rd = |a: u32| -> i16 {
-            i16::from_le_bytes([aram[(a & 0xFFFF) as usize], aram[((a + 1) & 0xFFFF) as usize]])
-        };
-        self.hist_l[self.fir_pos] = rd(addr) >> 1;
-        self.hist_r[self.fir_pos] = rd(addr + 2) >> 1;
-        let fir_l = self.fir(self.hist_l);
-        let fir_r = self.fir(self.hist_r);
-
-        let mvoll = self.regs[reg::MVOLL] as i8 as i32;
-        let mvolr = self.regs[reg::MVOLR] as i8 as i32;
-        let evoll = self.regs[reg::EVOLL] as i8 as i32;
-        let evolr = self.regs[reg::EVOLR] as i8 as i32;
-        let mut out_l = clamp16(((main_l * mvoll) >> 7) + ((fir_l * evoll) >> 7));
-        let mut out_r = clamp16(((main_r * mvolr) >> 7) + ((fir_r * evolr) >> 7));
-        if flg & 0x40 != 0 {
-            out_l = 0;
-            out_r = 0;
+        if self.voices[v].kon_delay == 0 {
+            self.run_envelope(v);
         }
 
-        let efb = self.regs[reg::EFB] as i8 as i32;
-        let in_l = clamp16(echo_l + ((fir_l * efb) >> 7)) & !1;
-        let in_r = clamp16(echo_r + ((fir_r * efb) >> 7)) & !1;
-        if flg & 0x20 == 0 {
-            let mut wr = |a: u32, v: i32| {
-                let b = (v as i16).to_le_bytes();
-                aram[(a & 0xFFFF) as usize] = b[0];
-                aram[((a + 1) & 0xFFFF) as usize] = b[1];
-            };
-            wr(addr, in_l);
-            wr(addr + 2, in_r);
+        // BRR decoding, 4 samples at a time, then the pitch counter.
+        self.t_looped = 0;
+        let voice = &self.voices[v];
+        if voice.interp_pos >= 0x4000 {
+            self.decode_brr(v, ram);
+            let voice = &mut self.voices[v];
+            voice.brr_offset += 2;
+            if voice.brr_offset >= 9 {
+                // The next block: the loop address after an end block.
+                voice.brr_addr = voice.brr_addr.wrapping_add(9);
+                if self.t_brr_header & 1 != 0 {
+                    voice.brr_addr = self.t_brr_next_addr;
+                    self.t_looped = bit;
+                }
+                voice.brr_offset = 1;
+            }
         }
-        self.fir_pos = (self.fir_pos + 1) & 7;
-        if self.echo_idx == 0 {
-            self.echo_len = ((self.regs[reg::EDL] & 0x0F) as u32) << 9;
-        }
-        self.echo_idx += 1;
-        if self.echo_idx >= self.echo_len {
-            self.echo_idx = 0;
-        }
-
-        (out_l as i16, out_r as i16)
-    }
-
-    /// The 8-tap FIR over the history ring (newest at `fir_pos`): the first seven products
-    /// sum without overflow handling (16-bit wrap), the last addition saturates.
-    fn fir(&self, hist: [i16; 8]) -> i32 {
-        let mut sum = 0i32;
-        for k in 0..7 {
-            let s = hist[(self.fir_pos + 1 + k) & 7] as i32;
-            let c = self.regs[reg::FIR | k << 4] as i8 as i32;
-            sum += (s * c) >> 6;
-        }
-        sum = sum as i16 as i32;
-        let c7 = self.regs[reg::FIR | 7 << 4] as i8 as i32;
-        clamp16(sum + ((hist[self.fir_pos] as i32 * c7) >> 6))
-    }
-
-    fn dir_entry(&self, aram: &[u8], v: usize, offset: u16) -> u16 {
-        let srcn = self.vreg(v, reg::SRCN) as u16;
-        let a = ((self.regs[reg::DIR] as u16) << 8).wrapping_add(srcn * 4 + offset);
-        u16::from_le_bytes([aram[a as usize], aram[a.wrapping_add(1) as usize]])
-    }
-
-    pub(super) fn key_on(&mut self, v: usize, aram: &[u8]) {
-        let start = self.dir_entry(aram, v, 0);
         let voice = &mut self.voices[v];
-        voice.kon_delay = 5;
-        voice.mode = EnvMode::Attack;
-        voice.env = 0;
-        voice.counter = 0;
-        voice.brr_addr = start;
-        voice.buf = [0; 19];
-        voice.out = 0;
-        self.regs[reg::ENDX] &= !(1 << v);
+        voice.interp_pos = ((voice.interp_pos & 0x3FFF) + self.t_pitch).min(0x7FFF);
     }
 
-    /// Decodes the 16 samples of the block at the voice's address into buf[3..19], after
-    /// moving the previous block's last three to buf[0..3]. Sets ENDX when the block carries
-    /// the end flag (at the start of decoding, as the hardware does).
-    pub(super) fn decode_block(&mut self, v: usize, aram: &[u8]) {
-        let voice = &mut self.voices[v];
-        voice.buf.copy_within(16..19, 0);
-        let addr = voice.brr_addr;
-        let header = aram[addr as usize];
-        voice.brr_header = header;
+    fn v4(&mut self, v: usize) {
+        self.voice_output(v, 0);
+    }
+
+    fn v5(&mut self, v: usize, _ram: &[u8]) {
+        self.voice_output(v, 1);
+        // ENDX: set by a looping block, cleared by key-on.
+        let bit = 1u8 << v;
+        let mut endx = self.endx_buf | self.t_looped;
+        if self.voices[v].kon_delay == 5 {
+            endx &= !bit;
+        }
+        self.endx_buf = endx;
+    }
+
+    fn v6(&mut self, _v: usize) {
+        self.outx_buf = (self.t_output >> 8) as u8;
+    }
+
+    fn v7(&mut self, _v: usize) {
+        self.regs[reg::ENDX] = self.endx_buf;
+        self.envx_buf = self.voices[_v].t_envx_out;
+    }
+
+    fn v8(&mut self, v: usize) {
+        self.regs[v << 4 | reg::OUTX] = self.outx_buf;
+    }
+
+    fn v9(&mut self, v: usize) {
+        self.regs[v << 4 | reg::ENVX] = self.envx_buf;
+    }
+
+    /// Adds the voice's output to the main mix (and the echo mix) for one side.
+    fn voice_output(&mut self, v: usize, ch: usize) {
+        let vol = self.vreg(v, reg::VOLL + ch) as i8 as i32;
+        let amp = (self.t_output * vol) >> 7;
+        self.t_main_out[ch] = clamp16(self.t_main_out[ch] + amp);
+        if self.t_eon & (1 << v) != 0 {
+            self.t_echo_out[ch] = clamp16(self.t_echo_out[ch] + amp);
+        }
+    }
+
+    /// The 4-point Gaussian interpolation of the voice's ring at its pitch counter.
+    fn interpolate(&self, v: usize) -> i32 {
+        let voice = &self.voices[v];
+        let i = ((voice.interp_pos >> 4) & 0xFF) as usize;
+        let base = voice.buf_pos + (voice.interp_pos >> 12) as usize;
+        let s = |k: usize| voice.buf[(base + k) % 12] as i32;
+        let mut out = (GAUSS[0xFF - i] * s(0)) >> 11;
+        out += (GAUSS[0x1FF - i] * s(1)) >> 11;
+        out += (GAUSS[0x100 + i] * s(2)) >> 11;
+        out = out as i16 as i32;
+        out += (GAUSS[i] * s(3)) >> 11;
+        clamp16(out) & !1
+    }
+
+    /// Decodes the next 4 samples of the voice's BRR block into its ring.
+    fn decode_brr(&mut self, v: usize, ram: &[u8]) {
+        let voice = &self.voices[v];
+        let second = ram[voice.brr_addr.wrapping_add(voice.brr_offset + 1) as usize];
+        let nybbles = (self.t_brr_byte as u16) << 8 | second as u16;
+        let header = self.t_brr_header;
         let shift = header >> 4;
         let filter = (header >> 2) & 3;
-        for i in 0..16 {
-            let byte = aram[addr.wrapping_add(1 + (i / 2) as u16) as usize];
-            let nibble = if i % 2 == 0 { byte >> 4 } else { byte & 0x0F };
-            let n = ((nibble << 4) as i8 >> 4) as i32;
-            let s = if shift <= 12 { (n << shift) >> 1 } else { (n >> 3) << 11 };
-            let p1 = voice.buf[2 + i] as i32;
-            let p2 = voice.buf[1 + i] as i32;
-            let filtered = match filter {
-                0 => s,
-                1 => s + p1 + ((-p1) >> 4),
-                2 => s + p1 * 2 + ((-p1 * 3) >> 5) - p2 + (p2 >> 4),
-                _ => s + p1 * 2 + ((-p1 * 13) >> 6) - p2 + ((p2 * 3) >> 4),
-            };
-            voice.buf[3 + i] = wrap15(clamp16(filtered)) as i16;
-        }
-        if header & 1 != 0 {
-            self.regs[reg::ENDX] |= 1 << v;
-        }
-    }
-
-    /// Advances one voice by one sample; returns its 15-bit output after the envelope.
-    fn run_voice(&mut self, v: usize, aram: &[u8], prev_out: i32, pmon: bool, noise: bool) -> i32 {
-        if self.voices[v].kon_delay > 0 {
-            self.voices[v].kon_delay -= 1;
-            if self.voices[v].kon_delay == 0 {
-                self.decode_block(v, aram);
-            }
-            self.regs[v << 4 | reg::ENVX] = 0;
-            self.regs[v << 4 | reg::OUTX] = 0;
-            self.voices[v].out = 0;
-            return 0;
-        }
-
-        // The sample at the current position.
-        let raw = if noise {
-            ((self.noise << 1) as i16 >> 1) as i32
-        } else {
-            let voice = &self.voices[v];
-            let idx = (voice.counter >> 12) as usize;
-            let i = ((voice.counter >> 4) & 0xFF) as usize;
-            let b = &voice.buf;
-            let mut out = (GAUSS[0xFF - i] * b[idx] as i32) >> 10;
-            out += (GAUSS[0x1FF - i] * b[idx + 1] as i32) >> 10;
-            out += (GAUSS[0x100 + i] * b[idx + 2] as i32) >> 10;
-            out = out as i16 as i32;
-            out += (GAUSS[i] * b[idx + 3] as i32) >> 10;
-            clamp16(out) >> 1
-        };
-
-        self.run_envelope(v);
         let voice = &mut self.voices[v];
-        let out = (raw * voice.env) >> 11;
-        voice.out = out;
-
-        // Pitch: step the counter, crossing into the next block on carry.
-        let mut step =
-            ((self.regs[v << 4 | reg::PITCHH] as u32 & 0x3F) << 8) | self.regs[v << 4 | reg::PITCHL] as u32;
-        if pmon {
-            let factor = ((prev_out >> 4) + 0x400) as u32;
-            step = (step * factor) >> 10;
+        let pos = voice.buf_pos;
+        for k in 0..4 {
+            let n = ((nybbles >> (12 - 4 * k)) & 0xF) as i32;
+            let n = (n << 28) >> 28;
+            let idx = pos + k;
+            let p1 = voice.buf[(idx + 11) % 12] as i32;
+            let p2 = voice.buf[(idx + 10) % 12] as i32;
+            voice.buf[idx] = brr_sample(n, shift, filter, p1, p2) as i16;
         }
-        let voice = &mut self.voices[v];
-        voice.counter += step;
-        if voice.counter > 0xFFFF {
-            voice.counter &= 0xFFFF;
-            self.next_block(v, aram);
-        }
-
-        self.regs[v << 4 | reg::ENVX] = (self.voices[v].env >> 4) as u8;
-        self.regs[v << 4 | reg::OUTX] = (out >> 7) as u8;
-        out
-    }
-
-    /// Leaves the current block: on its end flag jump to the loop address (and, without the
-    /// loop flag, release with the envelope at zero), else go on to the next block.
-    fn next_block(&mut self, v: usize, aram: &[u8]) {
-        let header = self.voices[v].brr_header;
-        if header & 1 != 0 {
-            let lp = self.dir_entry(aram, v, 2);
-            let voice = &mut self.voices[v];
-            voice.brr_addr = lp;
-            if header & 2 == 0 {
-                voice.mode = EnvMode::Release;
-                voice.env = 0;
-            }
-        } else {
-            let voice = &mut self.voices[v];
-            voice.brr_addr = voice.brr_addr.wrapping_add(9);
-        }
-        self.decode_block(v, aram);
+        voice.buf_pos = (pos + 4) % 12;
     }
 
     fn run_envelope(&mut self, v: usize) {
-        let adsr1 = self.vreg(v, reg::ADSR1);
-        let adsr2 = self.vreg(v, reg::ADSR2);
+        let adsr0 = self.t_adsr0;
+        let adsr1 = self.vreg(v, reg::ADSR2);
         let gain = self.vreg(v, reg::GAIN);
-        let mode = self.voices[v].mode;
-        let env = self.voices[v].env;
+        let voice = &self.voices[v];
+        let mut env = voice.env;
 
-        if mode == EnvMode::Release {
+        if voice.mode == EnvMode::Release {
             self.voices[v].env = (env - 8).max(0);
             return;
         }
 
-        let (rate, new) = if adsr1 & 0x80 != 0 {
-            match mode {
+        let rate;
+        if adsr0 & 0x80 != 0 {
+            match voice.mode {
                 EnvMode::Attack => {
-                    let rate = (adsr1 as u32 & 0x0F) * 2 + 1;
-                    (rate, env + if rate == 31 { 1024 } else { 32 })
+                    rate = ((adsr0 as u32 & 0x0F) << 1) + 1;
+                    env += if rate < 31 { 0x20 } else { 0x400 };
                 }
-                EnvMode::Decay => (((adsr1 as u32 >> 4) & 7) * 2 + 16, env - (((env - 1) >> 8) + 1)),
-                _ => (adsr2 as u32 & 0x1F, env - (((env - 1) >> 8) + 1)),
+                EnvMode::Decay => {
+                    env -= ((env - 1) >> 8) + 1;
+                    rate = ((adsr0 as u32 >> 3) & 0x0E) + 0x10;
+                }
+                _ => {
+                    env -= ((env - 1) >> 8) + 1;
+                    rate = adsr1 as u32 & 0x1F;
+                }
             }
         } else if gain & 0x80 == 0 {
-            // Direct gain: a fixed level, applied at once.
-            (32, (gain as i32 & 0x7F) << 4)
+            // Direct gain.
+            env = (gain as i32 & 0x7F) << 4;
+            rate = 31;
         } else {
-            let rate = gain as u32 & 0x1F;
-            let new = match (gain >> 5) & 3 {
-                0 => env - 32,
-                1 => env - (((env - 1) >> 8) + 1),
-                2 => env + 32,
-                _ => env + if env < 0x600 { 32 } else { 8 },
-            };
-            (rate, new)
-        };
+            rate = gain as u32 & 0x1F;
+            match (gain >> 5) & 3 {
+                0 => env -= 0x20,
+                1 => env -= ((env - 1) >> 8) + 1,
+                2 => env += 0x20,
+                _ => env += if voice.hidden_env < 0x600 { 0x20 } else { 0x08 },
+            }
+        }
 
-        let direct = adsr1 & 0x80 == 0 && gain & 0x80 == 0;
-        if !direct && !self.rate_fires(rate) {
+        if !self.rate_fires(rate) {
             return;
         }
-        // Phase tracking runs in GAIN modes too; there the decay boundary is (mis)read from
+        // Phase tracking runs in gain modes too; there the sustain level is (mis)read from
         // GAIN bits 7-5.
-        let boundary_bits = if adsr1 & 0x80 != 0 { adsr2 >> 5 } else { gain >> 5 };
+        let level = if adsr0 & 0x80 != 0 { adsr1 >> 5 } else { gain >> 5 };
         let voice = &mut self.voices[v];
-        if voice.mode == EnvMode::Attack && new >= 0x7E0 {
-            voice.mode = EnvMode::Decay;
-        }
-        let new = new.clamp(0, 0x7FF);
-        if voice.mode == EnvMode::Decay && new <= ((boundary_bits as i32) + 1) * 0x100 {
+        if voice.mode == EnvMode::Decay && (env >> 8) == level as i32 {
             voice.mode = EnvMode::Sustain;
         }
-        voice.env = new;
+        // Bent increase compares against the new level clipped to 11 bits (a negative
+        // result reads as large).
+        voice.hidden_env = env & 0x7FF;
+        if env >= 0x7E0 && voice.mode == EnvMode::Attack {
+            voice.mode = EnvMode::Decay;
+        }
+        voice.env = env.clamp(0, 0x7FF);
     }
+
+    // ---- echo and global steps ---------------------------------------------------------
+
+    fn echo_read(&mut self, ch: usize, ram: &[u8]) {
+        let a = self.t_echo_ptr.wrapping_add(2 * ch as u16);
+        let s = i16::from_le_bytes([ram[a as usize], ram[a.wrapping_add(1) as usize]]) as i32;
+        self.echo_hist[self.echo_hist_pos][ch] = s >> 1;
+    }
+
+    fn fir(&self, i: usize, ch: usize) -> i32 {
+        let s = self.echo_hist[(self.echo_hist_pos + i + 1) & 7][ch];
+        (s * self.regs[reg::FIR | i << 4] as i8 as i32) >> 6
+    }
+
+    fn echo22(&mut self, ram: &[u8]) {
+        self.echo_hist_pos = (self.echo_hist_pos + 1) & 7;
+        self.t_echo_ptr = ((self.t_esa as u16) << 8).wrapping_add(self.echo_offset as u16);
+        self.echo_read(0, ram);
+        let l = self.fir(0, 0);
+        let r = self.fir(0, 1);
+        self.t_echo_in = [l, r];
+    }
+
+    fn echo23(&mut self, ram: &[u8]) {
+        let l = self.fir(1, 0) + self.fir(2, 0);
+        let r = self.fir(1, 1) + self.fir(2, 1);
+        self.t_echo_in[0] += l;
+        self.t_echo_in[1] += r;
+        self.echo_read(1, ram);
+    }
+
+    fn echo24(&mut self) {
+        for i in 3..6 {
+            self.t_echo_in[0] += self.fir(i, 0);
+            self.t_echo_in[1] += self.fir(i, 1);
+        }
+    }
+
+    fn echo25(&mut self) {
+        let mut l = self.t_echo_in[0] + self.fir(6, 0);
+        let mut r = self.t_echo_in[1] + self.fir(6, 1);
+        l = l as i16 as i32;
+        r = r as i16 as i32;
+        // The last tap saturates; the filter's output has bit 0 cleared.
+        self.t_echo_in[0] = clamp16(l + self.fir(7, 0)) & !1;
+        self.t_echo_in[1] = clamp16(r + self.fir(7, 1)) & !1;
+    }
+
+    fn echo_output(&self, ch: usize) -> i32 {
+        let mvol = self.regs[reg::MVOLL + 0x10 * ch] as i8 as i32;
+        let evol = self.regs[reg::EVOLL + 0x10 * ch] as i8 as i32;
+        clamp16(((self.t_main_out[ch] * mvol) >> 7) + ((self.t_echo_in[ch] * evol) >> 7))
+    }
+
+    fn echo26(&mut self) {
+        self.out[0] = self.echo_output(0);
+        // Feedback into the echo mix.
+        let efb = self.regs[reg::EFB] as i8 as i32;
+        let l = clamp16(self.t_echo_out[0] + ((self.t_echo_in[0] * efb) >> 7));
+        let r = clamp16(self.t_echo_out[1] + ((self.t_echo_in[1] * efb) >> 7));
+        self.t_echo_out = [l & !1, r & !1];
+    }
+
+    fn echo27(&mut self) {
+        let mut l = self.out[0];
+        let mut r = self.echo_output(1);
+        self.t_main_out = [0, 0];
+        if self.regs[reg::FLG] & 0x40 != 0 {
+            l = 0;
+            r = 0;
+        }
+        self.sample_ready = Some((l as i16, r as i16));
+    }
+
+    fn echo28(&mut self) {
+        self.t_echo_enabled = self.regs[reg::FLG] & 0x20 == 0;
+    }
+
+    fn echo_write(&mut self, ch: usize, ram: &mut [u8]) {
+        if self.t_echo_enabled {
+            let a = self.t_echo_ptr.wrapping_add(2 * ch as u16);
+            let b = (self.t_echo_out[ch] as i16).to_le_bytes();
+            ram[a as usize] = b[0];
+            ram[a.wrapping_add(1) as usize] = b[1];
+        }
+        self.t_echo_out[ch] = 0;
+    }
+
+    fn echo29(&mut self, ram: &mut [u8]) {
+        self.t_esa = self.regs[reg::ESA];
+        if self.echo_offset == 0 {
+            self.echo_length = ((self.regs[reg::EDL] & 0x0F) as u32) << 11;
+        }
+        self.echo_offset += 4;
+        if self.echo_offset >= self.echo_length {
+            self.echo_offset = 0;
+        }
+        self.echo_write(0, ram);
+        self.t_echo_enabled = self.regs[reg::FLG] & 0x20 == 0;
+    }
+
+    fn echo30(&mut self, ram: &mut [u8]) {
+        self.echo_write(1, ram);
+    }
+
+    fn misc27(&mut self) {
+        self.t_pmon = self.regs[reg::PMON] & 0xFE; // voice 0 can't be modulated
+    }
+
+    fn misc28(&mut self) {
+        self.t_non = self.regs[reg::NON];
+        self.t_eon = self.regs[reg::EON];
+        self.t_dir = self.regs[reg::DIR];
+    }
+
+    fn misc29(&mut self) {
+        self.every_other_sample = !self.every_other_sample;
+        if self.every_other_sample {
+            self.new_kon &= !self.kon; // KON bits are cleared once acted on
+        }
+    }
+
+    fn misc30(&mut self) {
+        if self.every_other_sample {
+            self.kon = self.new_kon;
+            self.t_koff = self.regs[reg::KOFF];
+        }
+        self.counter = if self.counter == 0 { COUNTER_RANGE - 1 } else { self.counter - 1 };
+        // Noise.
+        if self.rate_fires(self.regs[reg::FLG] as u32 & 0x1F) {
+            let n = self.noise;
+            let feedback = (n << 13) ^ (n << 14);
+            self.noise = (feedback & 0x4000) ^ (n >> 1);
+        }
+    }
+}
+
+/// One BRR sample: the nybble scaled by the shift, plus the filter of the previous two
+/// (fullsnes "BRR Samples"), clamped to 16 bits and wrapped to 15.
+pub(super) fn brr_sample(n: i32, shift: u8, filter: u8, p1: i32, p2: i32) -> i32 {
+    let s = if shift <= 12 { (n << shift) >> 1 } else { (n >> 3) << 11 };
+    let f = match filter {
+        0 => s,
+        1 => s + p1 + ((-p1) >> 4),
+        2 => s + p1 * 2 + ((-p1 * 3) >> 5) - p2 + (p2 >> 4),
+        _ => s + p1 * 2 + ((-p1 * 13) >> 6) - p2 + ((p2 * 3) >> 4),
+    };
+    (((clamp16(f) as i16) << 1) >> 1) as i32
 }
