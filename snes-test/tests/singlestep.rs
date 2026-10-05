@@ -89,6 +89,63 @@ fn sst_erratum(t: &Test) -> bool {
     }
 }
 
+/// The number of erratum cases in the full suite; a change means the classifier drifted.
+const SST_ERRATA_FULL: usize = 308;
+
+/// Checks that an erratum case shows the hardware behaviour (not merely that it differs from
+/// the suite), from the recorded bus cycles and the final registers.
+fn check_hardware_behaviour(t: &Test, cpu: &Cpu, cycles: &[Cycle]) -> Result<(), String> {
+    let i = &t.initial;
+    let op = u8::from_str_radix(&t.name[..2], 16).unwrap();
+    let reads: Vec<(usize, u32, u8)> = cycles
+        .iter()
+        .enumerate()
+        .filter_map(|(k, c)| match *c {
+            Cycle::Read(a, v) => Some((k, a, v)),
+            _ => None,
+        })
+        .collect();
+    if op == 0xFC {
+        // JSR (a,x) with S = $0100: return address = PC + 2, pushed high then low, linearly.
+        let ret = i.pc.wrapping_add(2);
+        let writes: Vec<(u32, u8)> =
+            cycles.iter().filter_map(|c| if let Cycle::Write(a, v) = *c { Some((a, v)) } else { None }).collect();
+        let want = vec![(0x0100, (ret >> 8) as u8), (0x00FF, ret as u8)];
+        if writes != want {
+            return Err(format!("JSR (a,x) pushes {writes:X?}, want {want:X?}"));
+        }
+        if cpu.s != 0x01FE {
+            return Err(format!("JSR (a,x) S={:04X}, want 01FE", cpu.s));
+        }
+        // The last two reads are the pointer; PC must be it.
+        let n = reads.len();
+        let ptr = u16::from_le_bytes([reads[n - 2].2, reads[n - 1].2]);
+        if cpu.pc != ptr {
+            return Err(format!("JSR (a,x) PC={:04X}, want pointer {ptr:04X}", cpu.pc));
+        }
+        return Ok(());
+    }
+    // (dp,X): reads are opcode, operand, pointer low, pointer high, then the operand access.
+    let off = reads[1].2 as u16;
+    let x = i.x & 0xFF;
+    let lo_addr = if i.d & 0xFF == 0 { i.d | (off + x) & 0xFF } else { i.d.wrapping_add(off).wrapping_add(x) } as u32;
+    let hi_addr = (lo_addr & 0xFF00) | ((lo_addr + 1) & 0xFF);
+    let (_, a2, v2) = reads[2];
+    let (_, a3, v3) = reads[3];
+    if (a2, a3) != (lo_addr, hi_addr) {
+        return Err(format!("(dp,X) pointer reads at {a2:06X}/{a3:06X}, want {lo_addr:06X}/{hi_addr:06X}"));
+    }
+    let ea = (i.dbr as u32) << 16 | u16::from_le_bytes([v2, v3]) as u32;
+    let data_at = cycles[reads[3].0 + 1..].iter().find_map(|c| match *c {
+        Cycle::Read(a, _) | Cycle::Write(a, _) => Some(a),
+        Cycle::Idle => None,
+    });
+    if data_at != Some(ea) {
+        return Err(format!("(dp,X) operand access at {data_at:06X?}, want {ea:06X}"));
+    }
+    Ok(())
+}
+
 #[derive(Default)]
 struct FileResult {
     ran: usize,
@@ -167,6 +224,12 @@ fn run_file(path: &Path, limit: usize) -> FileResult {
         }
         if sst_erratum(t) {
             r.errata += 1;
+            if let Err(e) = check_hardware_behaviour(t, &cpu, &bus.cycles) {
+                r.state_fail += 1;
+                if r.first_failure.is_none() {
+                    r.first_failure = Some(format!("{} (erratum, hardware behaviour): {e}", t.name));
+                }
+            }
             continue;
         }
         if !diffs.is_empty() {
@@ -264,4 +327,7 @@ fn singlestep_65816() {
         println!("bus-cycle mismatches: {}", cycle_failing.join(" "));
     }
     assert!(failing.is_empty(), "register/memory failures:\n{}", failing.join("\n"));
+    if full && only.is_none() {
+        assert_eq!(errata, SST_ERRATA_FULL, "the erratum classifier's count changed");
+    }
 }

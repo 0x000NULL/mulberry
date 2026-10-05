@@ -17,12 +17,23 @@ CPUTest 23/23; cartridge mapping 164/164; M2 timing gate 14/14 backdrop tests + 
 | PeterLemon CPUTest/CPU: ADC AND ASL BIT BRA CMP DEC EOR INC JMP LDR LSR MOV MSC ORA PHL PSR RET ROL ROR SBC STR TRN | PASS | screen; MSC's WAI/STP rows ask for a reset, as on hardware |
 
 **SST errata (2026-10-05).** 308 of the 5,120,000 SingleStepTests cases contradict gilyon's
-hardware-verified cputest, and Mulberry follows the hardware: (1) emulation-mode (dp,X) reads
-the pointer's high byte from (low address + 1) wrapped inside the low address's page (cputest
-0024/0027), the suite reads it linearly; (2) emulation-mode JSR (a,x) with S = $0100 pushes
-linearly to $0100/$00FF and forces SH back after (cputest 0277), the suite wraps inside page 1.
-`snes-test/tests/singlestep.rs` classifies exactly those cases (`sst_erratum`) and requires
-100% on everything else, registers, memory and bus cycles.
+cputest (github.com/gilyon/snes-tests; nesdev forum thread t=24940, 2023-11-06), and Mulberry
+follows cputest:
+1. Emulation-mode (dp,X) reads the pointer's high byte from (low address + 1) wrapped inside
+   the low address's page; the suite reads it linearly (cputest tests 0024, 0027). Source:
+   gilyon's README / forum post, which report it as a behaviour found with these ROMs that "all
+   major emulators had not implemented" - i.e. observed against hardware, though neither text
+   states the test setup explicitly.
+2. Emulation-mode JSR (a,x) with S = $0100 pushes linearly ($0100, $00FF) and forces SH back
+   after; the suite wraps the pushes inside page 1 (cputest 0277). cputest treats this as
+   documented behaviour (it isn't in its list of undocumented ones): JSR (a,x) is one of the
+   65816-only instructions that address the stack outside page 1 in emulation mode.
+`snes-test/tests/singlestep.rs` classifies exactly those cases (`sst_erratum`), asserts the
+hardware behaviour on each from the recorded bus cycles (pointer reads at the page-wrapped
+address and the operand access at DBR:pointer; the two linear pushes, S = $01FE, PC = the
+pointer), requires the count to be exactly 308 on a full run, and requires 100% registers,
+memory and bus cycles on the other 5,119,692. A mutation test (reverting rule 1) fails it.
+cputest: 649/649. spctest: 527/527.
 
 ## Bus, DMA / HDMA, IRQ / NMI timing (M2)
 
