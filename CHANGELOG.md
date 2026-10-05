@@ -1,22 +1,21 @@
 # Changelog
 
-## Unreleased
+## v0.1.0 — 2026-10-05
 
-- `snes-ffi`: the C ABI for the Fruit Basket iOS app (fruit-basket-ios `docs/CORE-ABI.md` v1.1,
-  `fb_snes_*`), an rlib on snes-core alone. All of v1.0 (RGBA8888 frames, 48 kHz audio resampled
-  from the S-DSP's 32 kHz in a 200 ms ring, save states, battery SRAM, NULL- and panic-safe) plus
-  v1.1: `abi_minor` 1, X/Y on input bits 10/11, `display` (base 256x224, 239 PAL; max 512x478;
-  TV pixel aspect 8/7; variable size), `frame_size` with a framebuffer pointer that never moves,
-  and `cart_chip`. Builds for `aarch64-apple-ios` and `aarch64-apple-ios-sim` (checked in CI).
-- M0: workspace (snes-core, snes-test, snes-frontend), scored cartridge header detection
-  (LoROM, HiROM, ExHiROM, SA-1, SuperFX, S-DD1, SPC7110, copier headers), the memory map and
-  master-clock bus, the headless runner (`mulberry --headless --frames N --dump-screen`).
-- M1: the 65816, every opcode with exact bus cycles; SingleStepTests 65816 at 100% for
-  registers, memory and bus cycles (5,120,000 tests).
-- M4 frontend: the `mulberry` window, ported from Crabapple onto basket-ui/basket-app v0.4.0.
-  Library, settings, states and a desktop chrome (play, pause panel, Controls) per the mocks;
-  8:7 square pixels by default or 4:3 TV, whole-number 3x, Fill, hi-res and interlace;
-  32 kHz audio with dynamic rate control; two players on keyboard or gamepad with per-game
-  bindings; `.srm` battery saves, `SNSL` save states (resume in slot 9), rewind,
-  fast-forward and frame step; NTSC 60.0988 / PAL 50.007 Hz pacing; `--bench N`.
-  37 pinned render tests.
+The first release of Mulberry, Fruit Basket No. 8: a cycle-accurate SNES / Super Famicom
+emulator. Cartridge images only, no BIOS.
+
+- The 65816 with every bus cycle (SingleStepTests 65816 and gilyon's cputest pass), the bus,
+  DMA/HDMA and IRQ/NMI timing (byuu's DMA, IRQ and NMI tests pass), the multiplier/divider.
+- The S-PPU: modes 0-7 incl. Mode 7 and EXTBG, offset-per-tile, mosaic, windows, colour math,
+  hi-res and pseudo-hires, interlace.
+- The SPC700 and S-DSP with echo (blargg's DSP, SMP and timer tests pass); no IPL dump: a
+  clean-room boot program speaks the upload protocol.
+- Enhancement chips: SuperFX (GSU-1 / GSU-2), e.g. Yoshi's Island. Coming next: DSP-1 (Super
+  Mario Kart, Pilotwings) and SA-1 (Super Mario RPG, Kirby Super Star).
+- The player: library, pause panel, Controls screen with key mapping for players 1 and 2,
+  8:7 or 4:3, whole-number scaling, save states, rewind, fast-forward, resume where you left
+  off, `.srm` battery saves.
+- Command line for the Fruit Basket launcher: `--slot N` (1-8), `--no-resume`, `--fullscreen`,
+  `--exit-on-quit`; `.zip` archives open directly.
+- Builds for Windows x64, Linux x64 and macOS x64 / arm64.

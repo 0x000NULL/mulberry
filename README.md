@@ -10,7 +10,8 @@ No. 8. One berry made of dozens of small ones, the way a screen is made of tiles
 clean-room from fullsnes, the SNESdev Wiki and the public test ROMs, and it plays cartridge
 images only. No BIOS or firmware is needed.
 
-Mulberry is growing: there is no release yet. `PROGRESS.md` says where it stands.
+Mulberry v0.1.0 is out: packages for Windows, Linux and macOS are on the GitHub release page.
+See `QUICKSTART.md` to get going and `docs/COMPAT.md` for what has been tested.
 
 ## Building
 
