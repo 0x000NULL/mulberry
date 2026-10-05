@@ -32,6 +32,11 @@ pub const HDMA_INIT_H: u32 = 12;
 /// dot, so writes made in the previous H-blank, HDMA included, show on this line).
 pub const RENDER_H: u32 = 88;
 
+/// First V-blank line: RDNMI rises at H=2 and the CPU sees the NMI from the same clock.
+/// byuu's test_nmi puts the NMI line 4 clocks after the flag; as with TIMEUP, that gap is the
+/// CPU's sampling point, which `CpuBus::last_cycle` already models (tests 1-26 pin it).
+pub const NMI_H: u32 = 2;
+
 /// Auto-joypad read: starts this many clocks into the first V-blank line and keeps
 /// HVBJOY bit 0 set for 4224 clocks.
 pub const AUTOJOY_H: u32 = 130;

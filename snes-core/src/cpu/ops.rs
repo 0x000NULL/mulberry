@@ -92,14 +92,14 @@ impl Cpu {
             0x02 => self.software_interrupt(bus, Interrupt::Cop),
             0x4C => {
                 let lo = self.fetch(bus);
-                bus.last_cycle();
+                self.last(bus);
                 let hi = self.fetch(bus);
                 self.pc = u16::from_le_bytes([lo, hi]);
             }
             0x5C => {
                 let lo = self.fetch(bus);
                 let hi = self.fetch(bus);
-                bus.last_cycle();
+                self.last(bus);
                 let bank = self.fetch(bus);
                 self.pc = u16::from_le_bytes([lo, hi]);
                 self.pbr = bank;
@@ -107,7 +107,7 @@ impl Cpu {
             0x6C => {
                 let ptr = self.fetch16(bus);
                 let lo = bus.read(ptr as u32);
-                bus.last_cycle();
+                self.last(bus);
                 let hi = bus.read(ptr.wrapping_add(1) as u32);
                 self.pc = u16::from_le_bytes([lo, hi]);
             }
@@ -117,7 +117,7 @@ impl Cpu {
                 let ptr = base.wrapping_add(self.x);
                 let bank = (self.pbr as u32) << 16;
                 let lo = bus.read(bank | ptr as u32);
-                bus.last_cycle();
+                self.last(bus);
                 let hi = bus.read(bank | ptr.wrapping_add(1) as u32);
                 self.pc = u16::from_le_bytes([lo, hi]);
             }
@@ -125,7 +125,7 @@ impl Cpu {
                 let ptr = self.fetch16(bus);
                 let lo = bus.read(ptr as u32);
                 let hi = bus.read(ptr.wrapping_add(1) as u32);
-                bus.last_cycle();
+                self.last(bus);
                 let bank = bus.read(ptr.wrapping_add(2) as u32);
                 self.pc = u16::from_le_bytes([lo, hi]);
                 self.pbr = bank;
@@ -136,7 +136,7 @@ impl Cpu {
                 bus.idle();
                 let ret = self.pc.wrapping_sub(1);
                 self.push8(bus, (ret >> 8) as u8);
-                bus.last_cycle();
+                self.last(bus);
                 self.push8(bus, ret as u8);
                 self.pc = u16::from_le_bytes([lo, hi]);
             }
@@ -148,7 +148,7 @@ impl Cpu {
                 let bank = self.fetch(bus);
                 let ret = self.pc.wrapping_sub(1);
                 self.push8_new(bus, (ret >> 8) as u8);
-                bus.last_cycle();
+                self.last(bus);
                 self.push8_new(bus, ret as u8);
                 self.fix_sh();
                 self.pc = u16::from_le_bytes([lo, hi]);
@@ -165,7 +165,7 @@ impl Cpu {
                 let ptr = u16::from_le_bytes([lo, hi]).wrapping_add(self.x);
                 let bank = (self.pbr as u32) << 16;
                 let plo = bus.read(bank | ptr as u32);
-                bus.last_cycle();
+                self.last(bus);
                 let phi = bus.read(bank | ptr.wrapping_add(1) as u32);
                 self.pc = u16::from_le_bytes([plo, phi]);
             }
@@ -174,7 +174,7 @@ impl Cpu {
                 bus.idle();
                 let lo = self.pull8(bus);
                 let hi = self.pull8(bus);
-                bus.last_cycle();
+                self.last(bus);
                 bus.idle();
                 self.pc = u16::from_le_bytes([lo, hi]).wrapping_add(1);
             }
@@ -183,7 +183,7 @@ impl Cpu {
                 bus.idle();
                 let lo = self.pull8_new(bus);
                 let hi = self.pull8_new(bus);
-                bus.last_cycle();
+                self.last(bus);
                 let bank = self.pull8_new(bus);
                 self.fix_sh();
                 self.pc = u16::from_le_bytes([lo, hi]).wrapping_add(1);
@@ -196,12 +196,12 @@ impl Cpu {
                 self.set_p(p);
                 let lo = self.pull8(bus);
                 if self.e {
-                    bus.last_cycle();
+                    self.last(bus);
                 }
                 let hi = self.pull8(bus);
                 self.pc = u16::from_le_bytes([lo, hi]);
                 if !self.e {
-                    bus.last_cycle();
+                    self.last(bus);
                     self.pbr = self.pull8(bus);
                 }
             }
@@ -218,7 +218,7 @@ impl Cpu {
             0xF0 => self.branch(bus, self.flag(flag::Z)),
             0x82 => {
                 let rel = self.fetch16(bus);
-                bus.last_cycle();
+                self.last(bus);
                 bus.idle();
                 self.pc = self.pc.wrapping_add(rel);
             }
@@ -301,13 +301,13 @@ impl Cpu {
             // ---- stack ----
             0x08 => {
                 bus.idle();
-                bus.last_cycle();
+                self.last(bus);
                 self.push8(bus, self.p);
             }
             0x28 => {
                 bus.idle();
                 bus.idle();
-                bus.last_cycle();
+                self.last(bus);
                 let p = self.pull8(bus);
                 self.set_p(p);
             }
@@ -352,18 +352,18 @@ impl Cpu {
             }
             0x8B => {
                 bus.idle();
-                bus.last_cycle();
+                self.last(bus);
                 self.push8(bus, self.dbr);
             }
             0x4B => {
                 bus.idle();
-                bus.last_cycle();
+                self.last(bus);
                 self.push8(bus, self.pbr);
             }
             0xAB => {
                 bus.idle();
                 bus.idle();
-                bus.last_cycle();
+                self.last(bus);
                 let v = self.pull8_new(bus);
                 self.fix_sh();
                 self.dbr = v;
@@ -372,7 +372,7 @@ impl Cpu {
             0x0B => {
                 bus.idle();
                 self.push8_new(bus, (self.d >> 8) as u8);
-                bus.last_cycle();
+                self.last(bus);
                 self.push8_new(bus, self.d as u8);
                 self.fix_sh();
             }
@@ -380,7 +380,7 @@ impl Cpu {
                 bus.idle();
                 bus.idle();
                 let lo = self.pull8_new(bus);
-                bus.last_cycle();
+                self.last(bus);
                 let hi = self.pull8_new(bus);
                 self.fix_sh();
                 self.d = u16::from_le_bytes([lo, hi]);
@@ -389,7 +389,7 @@ impl Cpu {
             0xF4 => {
                 let v = self.fetch16(bus);
                 self.push8_new(bus, (v >> 8) as u8);
-                bus.last_cycle();
+                self.last(bus);
                 self.push8_new(bus, v as u8);
                 self.fix_sh();
             }
@@ -400,7 +400,7 @@ impl Cpu {
                 let lo = bus.read(a as u32);
                 let hi = bus.read(a.wrapping_add(1) as u32);
                 self.push8_new(bus, hi);
-                bus.last_cycle();
+                self.last(bus);
                 self.push8_new(bus, lo);
                 self.fix_sh();
             }
@@ -409,7 +409,7 @@ impl Cpu {
                 bus.idle();
                 let v = self.pc.wrapping_add(rel);
                 self.push8_new(bus, (v >> 8) as u8);
-                bus.last_cycle();
+                self.last(bus);
                 self.push8_new(bus, v as u8);
                 self.fix_sh();
             }
@@ -428,13 +428,13 @@ impl Cpu {
             0xF8 => self.implied(bus, |c| c.set_flag(flag::D, true)),
             0xC2 => {
                 let v = self.fetch(bus);
-                bus.last_cycle();
+                self.last(bus);
                 bus.idle();
                 self.set_p(self.p & !v);
             }
             0xE2 => {
                 let v = self.fetch(bus);
-                bus.last_cycle();
+                self.last(bus);
                 bus.idle();
                 self.set_p(self.p | v);
             }
@@ -453,8 +453,8 @@ impl Cpu {
                 c.y = if c.x8() { c.a & 0xFF } else { c.a };
                 c.set_nz_x(c.y);
             }),
-            0x8A => self.implied(bus, |c| c.to_a(c.x)),
-            0x98 => self.implied(bus, |c| c.to_a(c.y)),
+            0x8A => self.implied(bus, |c| c.transfer_to_a(c.x)),
+            0x98 => self.implied(bus, |c| c.transfer_to_a(c.y)),
             0x9B => self.implied(bus, |c| {
                 c.y = c.x;
                 c.set_nz_x(c.y);
@@ -487,7 +487,7 @@ impl Cpu {
             }),
             0xEB => {
                 bus.idle();
-                bus.last_cycle();
+                self.last(bus);
                 bus.idle();
                 self.a = self.a.rotate_left(8);
                 self.set_nz8(self.a as u8);
@@ -511,19 +511,19 @@ impl Cpu {
             0xEA => self.implied(bus, |_| {}),
             0x42 => {
                 // WDM: the operand byte is skipped with an internal cycle, not read.
-                bus.last_cycle();
+                self.last(bus);
                 bus.idle();
                 self.pc = self.pc.wrapping_add(1);
             }
             0xCB => {
                 bus.idle();
-                bus.last_cycle();
+                self.last(bus);
                 bus.idle();
                 self.state = RunState::Waiting;
             }
             0xDB => {
                 bus.idle();
-                bus.last_cycle();
+                self.last(bus);
                 bus.idle();
                 self.state = RunState::Stopped;
             }
@@ -645,21 +645,21 @@ impl Cpu {
         if mode == Mode::Imm {
             if wide {
                 let lo = self.fetch(bus);
-                bus.last_cycle();
+                self.last(bus);
                 let hi = self.fetch(bus);
                 return u16::from_le_bytes([lo, hi]);
             }
-            bus.last_cycle();
+            self.last(bus);
             return self.fetch(bus) as u16;
         }
         let (addr, wrap) = self.ea(bus, mode, Acc::Read);
         if wide {
             let lo = bus.read(addr);
-            bus.last_cycle();
+            self.last(bus);
             let hi = bus.read(next(addr, wrap));
             u16::from_le_bytes([lo, hi])
         } else {
-            bus.last_cycle();
+            self.last(bus);
             bus.read(addr) as u16
         }
     }
@@ -668,10 +668,10 @@ impl Cpu {
         let (addr, wrap) = self.ea(bus, mode, Acc::Write);
         if wide {
             bus.write(addr, v as u8);
-            bus.last_cycle();
+            self.last(bus);
             bus.write(next(addr, wrap), (v >> 8) as u8);
         } else {
-            bus.last_cycle();
+            self.last(bus);
             bus.write(addr, v as u8);
         }
     }
@@ -685,7 +685,7 @@ impl Cpu {
             bus.idle();
             let r = self.modify(op, u16::from_le_bytes([lo, hi]), true);
             bus.write(next(addr, wrap), (r >> 8) as u8);
-            bus.last_cycle();
+            self.last(bus);
             bus.write(addr, r as u8);
         } else {
             let v = bus.read(addr);
@@ -696,13 +696,13 @@ impl Cpu {
                 bus.idle();
             }
             let r = self.modify(op, v as u16, false);
-            bus.last_cycle();
+            self.last(bus);
             bus.write(addr, r as u8);
         }
     }
 
     fn rmw_a<B: CpuBus>(&mut self, bus: &mut B, op: Rmw) {
-        bus.last_cycle();
+        self.last(bus);
         bus.idle();
         if self.m8() {
             let r = self.modify(op, self.a & 0xFF, false);
@@ -902,7 +902,7 @@ impl Cpu {
     }
 
     /// TXA / TYA: the accumulator's width decides.
-    fn to_a(&mut self, v: u16) {
+    fn transfer_to_a(&mut self, v: u16) {
         if self.m8() {
             self.a = (self.a & 0xFF00) | (v & 0xFF);
             self.set_nz8(v as u8);
@@ -913,7 +913,7 @@ impl Cpu {
     }
 
     fn implied<B: CpuBus>(&mut self, bus: &mut B, f: impl FnOnce(&mut Cpu)) {
-        bus.last_cycle();
+        self.last(bus);
         bus.idle();
         f(self);
     }
@@ -922,25 +922,25 @@ impl Cpu {
         if wide {
             self.push8(bus, (v >> 8) as u8);
         }
-        bus.last_cycle();
+        self.last(bus);
         self.push8(bus, v as u8);
     }
 
     fn pull_reg<B: CpuBus>(&mut self, bus: &mut B, wide: bool) -> u16 {
         if wide {
             let lo = self.pull8(bus);
-            bus.last_cycle();
+            self.last(bus);
             let hi = self.pull8(bus);
             u16::from_le_bytes([lo, hi])
         } else {
-            bus.last_cycle();
+            self.last(bus);
             self.pull8(bus) as u16
         }
     }
 
     fn branch<B: CpuBus>(&mut self, bus: &mut B, taken: bool) {
         if !taken {
-            bus.last_cycle();
+            self.last(bus);
             self.fetch(bus);
             return;
         }
@@ -949,7 +949,7 @@ impl Cpu {
         if self.e && (target ^ self.pc) & 0xFF00 != 0 {
             bus.idle();
         }
-        bus.last_cycle();
+        self.last(bus);
         bus.idle();
         self.pc = target;
     }
@@ -969,7 +969,7 @@ impl Cpu {
         let v = bus.read((src as u32) << 16 | self.x as u32);
         bus.write((dst as u32) << 16 | self.y as u32, v);
         bus.idle();
-        bus.last_cycle();
+        self.last(bus);
         bus.idle();
         let mask = self.index_mask();
         self.x = self.x.wrapping_add(step as u16) & mask;

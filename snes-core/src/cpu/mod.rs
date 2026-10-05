@@ -71,6 +71,9 @@ pub struct Cpu {
     pub p: u8,
     pub e: bool,
     pub state: RunState,
+    /// The I flag as it was when interrupts were last sampled (the last cycle of the previous
+    /// instruction): CLI / SEI / PLP / REP / SEP take effect on masking one instruction late.
+    pub i_sampled: bool,
 }
 
 impl Default for Cpu {
@@ -105,6 +108,7 @@ impl Cpu {
             p: flag::M | flag::X | flag::I,
             e: true,
             state: RunState::Running,
+            i_sampled: true,
         }
     }
 
@@ -224,7 +228,7 @@ impl Cpu {
             self.interrupt(bus, Interrupt::Nmi);
             return true;
         }
-        if !self.flag(flag::I) && bus.irq_pending() {
+        if !self.i_sampled && bus.irq_pending() {
             self.interrupt(bus, Interrupt::Irq);
             return true;
         }
@@ -259,12 +263,20 @@ impl Cpu {
         self.pbr = 0;
         let v = kind.vector(self.e);
         let lo = bus.read(v as u32);
-        bus.last_cycle();
+        self.last(bus);
         let hi = bus.read(v as u32 + 1);
         self.pc = u16::from_le_bytes([lo, hi]);
     }
 
     // ---- bus helpers -------------------------------------------------------------------
+
+    /// The instruction's last cycle is next: the bus samples the interrupt lines, and the CPU
+    /// samples its I flag alongside.
+    #[inline]
+    fn last<B: CpuBus>(&mut self, bus: &mut B) {
+        self.i_sampled = self.p & flag::I != 0;
+        bus.last_cycle();
+    }
 
     #[inline]
     fn pc_addr(&self) -> u32 {

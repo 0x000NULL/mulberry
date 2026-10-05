@@ -29,6 +29,11 @@ pub mod button {
     pub const R: u16 = 0x0010;
 }
 
+/// After TIMEUP rises, a $4211 read sampled within this many clocks can't clear it: the
+/// comparator still matches and sets it again. byuu's test_irq #6-#8: reads sampled 0 and 2
+/// clocks after the flag rose leave it set, 4 clocks after clears it.
+const IRQ_HOLD_CLOCKS: u64 = 4;
+
 pub struct Bus {
     pub cart: Cart,
     pub wram: Vec<u8>,
@@ -72,14 +77,19 @@ pub struct Bus {
     rdmpy: u16,
     alu_steps: u8,
     alu_div: bool,
-    alu_a: u32,
-    alu_b: u32,
+    alu_wait: bool,
+    alu_reload: bool,
+    /// The multiplier's left shifter / the divider's right shifter.
+    alu_shift: u32,
     // Interrupt latches
     nmi_edge: bool,
+    nmi_edge_delayed: bool,
     nmi_latched: bool,
     irq_latched: bool,
     /// Set by the per-line scan when an H/V IRQ fires; cleared by the $4211 read.
     irq_h_pos: u32,
+    timeup_clock: u64,
+    rdnmi_clock: u64,
     irq_done_line: u32,
 
     // ---- joypads ----
@@ -90,7 +100,9 @@ pub struct Bus {
 
     /// CPU data-bus open bus value.
     pub mdr: u8,
-    dma_pending: bool,
+    /// 0 = idle; 1 = $420B was just written; 2 = start the DMA at the next CPU cycle (the
+    /// DMA begins one CPU cycle after the write: Sour's dma_irq_test).
+    dma_pending: u8,
 }
 
 impl Bus {
@@ -130,19 +142,23 @@ impl Bus {
             rdmpy: 0,
             alu_steps: 0,
             alu_div: false,
-            alu_a: 0,
-            alu_b: 0,
+            alu_shift: 0,
+            alu_wait: false,
+            alu_reload: false,
             nmi_edge: false,
+            nmi_edge_delayed: false,
             nmi_latched: false,
             irq_latched: false,
             irq_h_pos: u32::MAX,
+            timeup_clock: 0,
+            rdnmi_clock: 0,
             irq_done_line: u32::MAX,
             pads: [0; 4],
             joy: [0; 4],
             joy_shift: [0; 2],
             joy_latch: false,
             mdr: 0,
-            dma_pending: false,
+            dma_pending: 0,
         }
     }
 
@@ -211,6 +227,7 @@ impl Bus {
             consider(HDMA_H);
         }
         if self.v == self.vdisp() {
+            consider(NMI_H);
             consider(AUTOJOY_H);
         }
         consider(self.irq_h_pos);
@@ -230,6 +247,13 @@ impl Bus {
         }
         if h == HDMA_H && self.v < self.vdisp() {
             self.hdma_transfer();
+        }
+        if h == NMI_H && self.v == self.vdisp() {
+            self.rdnmi = true;
+            self.rdnmi_clock = self.clock - (self.h - h) as u64;
+            if self.nmitimen & 0x80 != 0 {
+                self.nmi_edge = true;
+            }
         }
         if h == AUTOJOY_H && self.v == self.vdisp() && self.nmitimen & 1 != 0 {
             self.auto_joypad();
@@ -257,10 +281,6 @@ impl Bus {
             self.ppu.frame_end();
             if !self.ppu.forced_blank {
                 self.ppu.reload_oam_addr();
-            }
-            self.rdnmi = true;
-            if self.nmitimen & 0x80 != 0 {
-                self.nmi_edge = true;
             }
             self.frame_done = true;
             self.frames += 1;
@@ -295,6 +315,11 @@ impl Bus {
             _ => false,
         };
         if fire {
+            if !self.timeup {
+                // The exact clock H reached the comparator position, not the end of the CPU
+                // cycle that crossed it.
+                self.timeup_clock = self.clock - (self.h - self.irq_h_pos.min(self.h)) as u64;
+            }
             self.timeup = true;
             self.irq_done_line = self.v;
         }
@@ -325,26 +350,40 @@ impl Bus {
 
     // ---- multiplier / divider ----------------------------------------------------------
 
-    /// One CPU cycle of the multiplier/divider (it works one bit per cycle).
+    /// One CPU cycle of the multiplier/divider: one bit per cycle, results visible as they
+    /// form (tested behaviour from the muldiv_tests notes: multiply starts with RDDIV = B:A and
+    /// shifts it right, adding the left-shifted B when bit 0 is set; divide starts with
+    /// RDMPY = WRDIV and shifts RDDIV left, subtracting B<<15>>step when it fits).
     #[inline]
     fn alu_step(&mut self) {
         if self.alu_steps == 0 {
             return;
         }
+        if self.alu_wait {
+            // The cycle after the starting write does no step (mul_timing / div_timing: at
+            // CLK n, n steps are done).
+            self.alu_wait = false;
+            return;
+        }
         if self.alu_div {
-            // Restoring division, quotient bit 15 first.
-            let i = (self.alu_steps - 1) as u32;
-            let d = self.alu_b << i;
-            if self.alu_a >= d {
-                self.alu_a -= d;
-                self.rddiv |= 1 << i;
+            self.rddiv <<= 1;
+            if self.rdmpy as u32 >= self.alu_shift {
+                self.rdmpy = (self.rdmpy as u32 - self.alu_shift) as u16;
+                self.rddiv |= 1;
             }
-            self.rdmpy = self.alu_a as u16;
+            self.alu_shift >>= 1;
+            if self.alu_reload {
+                // A WRDIVB write mid-division reloads RDMPY one cycle late, after this step
+                // (div_behavior #6-#8 pin the position together with the start delay).
+                self.alu_reload = false;
+                self.rdmpy = self.wrdiv;
+            }
         } else {
-            let i = 8 - self.alu_steps as u32;
-            if self.alu_b & (1 << i) != 0 {
-                self.rdmpy = self.rdmpy.wrapping_add((self.alu_a << i) as u16);
+            if self.rddiv & 1 != 0 {
+                self.rdmpy = self.rdmpy.wrapping_add(self.alu_shift as u16);
             }
+            self.alu_shift <<= 1;
+            self.rddiv >>= 1;
         }
         self.alu_steps -= 1;
     }
@@ -476,12 +515,19 @@ impl Bus {
         match off {
             0x4210 => {
                 let v = (self.rdnmi as u8) << 7 | (self.mdr & 0x70) | 0x02;
-                self.rdnmi = false;
+                // Like TIMEUP: a read in the first clocks after the flag rises leaves it set.
+                if self.clock.saturating_sub(self.rdnmi_clock) >= IRQ_HOLD_CLOCKS {
+                    self.rdnmi = false;
+                }
                 v
             }
             0x4211 => {
                 let v = (self.timeup as u8) << 7 | (self.mdr & 0x7F);
-                self.timeup = false;
+                // While the comparator still matches (the first clocks after the flag rises)
+                // the read can't clear it: it is set again (test_irq #6-#8).
+                if self.clock.saturating_sub(self.timeup_clock) >= IRQ_HOLD_CLOCKS {
+                    self.timeup = false;
+                }
                 v
             }
             0x4212 => {
@@ -509,8 +555,10 @@ impl Bus {
                 let was_nmi = self.nmitimen & 0x80 != 0;
                 self.nmitimen = v;
                 if !was_nmi && v & 0x80 != 0 && self.rdnmi {
-                    // Enabling NMI during V-blank with the flag still set fires it.
-                    self.nmi_edge = true;
+                    // Enabling NMI during V-blank with the flag still set fires it, but the
+                    // edge is seen one CPU cycle later: a last-cycle check that begins as this
+                    // write ends misses it (byuu's test_nmi #27).
+                    self.nmi_edge_delayed = true;
                 }
                 if v & 0x30 == 0 {
                     self.timeup = false;
@@ -525,21 +573,32 @@ impl Bus {
             }
             0x4202 => self.wrmpya = v,
             0x4203 => {
+                // Clears RDMPY even mid-operation; starts only if idle (the value is ignored
+                // otherwise).
                 self.rdmpy = 0;
-                self.alu_a = self.wrmpya as u32;
-                self.alu_b = v as u32;
-                self.alu_div = false;
-                self.alu_steps = 8;
+                if self.alu_steps == 0 {
+                    self.rddiv = (v as u16) << 8 | self.wrmpya as u16;
+                    self.alu_shift = v as u32;
+                    self.alu_div = false;
+                    self.alu_steps = 8;
+                    self.alu_wait = true;
+                }
             }
             0x4204 => self.wrdiv = (self.wrdiv & 0xFF00) | v as u16,
             0x4205 => self.wrdiv = (self.wrdiv & 0x00FF) | (v as u16) << 8,
             0x4206 => {
-                self.rddiv = 0;
-                self.alu_a = self.wrdiv as u32;
-                self.alu_b = v as u32;
-                self.rdmpy = self.wrdiv;
-                self.alu_div = true;
-                self.alu_steps = 16;
+                // Reloads RDMPY from WRDIV even mid-operation; starts only if idle.
+                if self.alu_steps != 0 && self.alu_div {
+                    self.alu_reload = true;
+                } else {
+                    self.rdmpy = self.wrdiv;
+                }
+                if self.alu_steps == 0 {
+                    self.alu_shift = (v as u32) << 15;
+                    self.alu_div = true;
+                    self.alu_steps = 16;
+                    self.alu_wait = true;
+                }
             }
             0x4207 => {
                 self.htime = (self.htime & 0x100) | v as u16;
@@ -554,7 +613,7 @@ impl Bus {
             0x420B => {
                 self.mdmaen = v;
                 if v != 0 {
-                    self.dma_pending = true;
+                    self.dma_pending = 1;
                 }
             }
             0x420C => self.hdmaen = v,
@@ -604,7 +663,7 @@ impl Bus {
 
     /// Runs the general-purpose DMA requested by $420B. The CPU is halted throughout.
     fn run_dma(&mut self) {
-        self.dma_pending = false;
+        self.dma_pending = 0;
         // Align to an 8-clock boundary, then 8 clocks of overhead.
         let align = (8 - (self.clock % 8) as u32) % 8;
         self.advance(align + 8);
@@ -730,8 +789,14 @@ impl Bus {
 
     #[inline]
     fn cpu_cycle(&mut self, clocks: u32) {
-        if self.dma_pending {
-            self.run_dma();
+        if self.nmi_edge_delayed {
+            self.nmi_edge_delayed = false;
+            self.nmi_edge = true;
+        }
+        match self.dma_pending {
+            0 => {}
+            1 => self.dma_pending = 2,
+            _ => self.run_dma(),
         }
         self.advance(clocks);
         self.alu_step();
@@ -775,3 +840,4 @@ impl CpuBus for Bus {
         self.irq_latched
     }
 }
+

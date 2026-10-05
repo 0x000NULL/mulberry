@@ -49,6 +49,11 @@ fn main() -> anyhow::Result<()> {
         args.frames as f64 / el.as_secs_f64(),
         snes_test::frame_hash(&snes)
     );
+    let sram = &snes.bus.cart.sram;
+    if !sram.is_empty() {
+        let n = sram.len().min(8);
+        println!("sram[0..{n}] = {:02x?}  backdrop = {:04x}", &sram[..n], snes.bus.ppu.cgram[0]);
+    }
     if let Some(p) = args.png {
         snes_test::write_png(&snes, &p)?;
     }
