@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="436" height="320" viewBox="0 0 436 320" fill="none" stroke="#1A1A1A" stroke-width="1.5">
+  <!-- Library, right column: the television. Layering, back to front: the inserted cartridge
+       (drawn by the app at x=77 y=0, 150x84, label strip from y=21; the set hides it below y=56),
+       then this drawing, then the game picture at x=24 y=72, 256x224, 1x, with a 1.5px ink
+       outline. Keycaps are placed by the app: "Z" beside the upper knob at (362,101) in spot,
+       "X" beside the lower knob at (362,155). The upper knob's ring is the screen's selection
+       mark. Same line style as Strawberry's handheld drawings (docs/gui/DESIGN.md there).
+       Mulberry's copy of Crabapple's television: the screen is 16 lines shorter for 256x224. -->
+  <rect x="1" y="56" width="434" height="256" rx="22" fill="#F4EFE3"/>
+  <rect x="14" y="64" width="276" height="240" rx="10" fill="#E7E0CF"/>
+  <rect x="48" y="312" width="44" height="7" rx="2"/>
+  <rect x="344" y="312" width="44" height="7" rx="2"/>
+  <circle cx="340" cy="112" r="15" stroke="#C8322A" stroke-width="3"/>
+  <circle cx="340" cy="166" r="15"/>
+  <circle cx="340" cy="208" r="4"/>
+  <g stroke-width="1">
+    <path d="M312 240h98"/><path d="M312 250h98"/><path d="M312 260h98"/><path d="M312 270h98"/>
+    <path d="M312 280h98"/><path d="M312 290h98"/>
+  </g>
+</svg>

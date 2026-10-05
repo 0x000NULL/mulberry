@@ -1,0 +1,154 @@
+# Yoshi's Island (Rev 1): skip the intro, title, File 1 (new game), the story cutscene with A,
+# then into 1-1 "Make Eggs, Throw Eggs" and run right.
+[[step]]
+at = 400
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1300
+buttons = ["START"]
+frames = 4
+[[step]]
+at = 1500
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2400
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2520
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2640
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2760
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 2880
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3000
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3120
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3240
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3360
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3480
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3600
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3720
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3840
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 3960
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4080
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4200
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4320
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4440
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4560
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4700
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4760
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4820
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4880
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 4940
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5000
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5060
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5120
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5180
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5240
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5300
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5360
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5420
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5480
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5540
+buttons = ["A"]
+frames = 4
+[[step]]
+at = 5700
+buttons = ["RIGHT"]
+frames = 400
