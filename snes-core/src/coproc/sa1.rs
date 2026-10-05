@@ -84,6 +84,12 @@ struct State {
     vbit: u32,
     /// The SA-1 data bus: unmapped SA-1-side reads return it (absindx IDs 145-162).
     mdr: u8,
+    /// The master clock `sync` last ran to, and the device the SNES CPU's access at that time
+    /// occupies until `snes_until` (0 = ROM, 1 = BW-RAM, 2 = I-RAM, 255 = none): an SA-1 access
+    /// to the same device waits for it (SnesSpeedTest's contention rates).
+    last_target: u64,
+    snes_dev: u8,
+    snes_until: u64,
 }
 
 impl Sa1 {
@@ -98,6 +104,7 @@ impl Sa1 {
         self.st = State { iram: if iram.len() == 2048 { iram } else { vec![0; 2048] }, ..State::default() };
         // The SA-1 starts held in reset (CCNT bit 5) until the SNES releases it.
         self.st.ccnt = 0x20;
+        self.st.snes_dev = 255;
         self.st.mmc = [0, 1, 2, 3];
         self.st.bwpa = 0xFF;
         self.cpu = Cpu::new();
@@ -105,7 +112,41 @@ impl Sa1 {
 
     // ---- SNES side ----------------------------------------------------------------------
 
+    /// The cartridge device an address reaches from a side: 0 ROM, 1 BW-RAM, 2 I-RAM, 255 other.
+    fn device(side: Side, addr: u32) -> u8 {
+        let bank = (addr >> 16) as u8;
+        let off = addr & 0xFFFF;
+        if bank & 0x40 == 0 {
+            if (side == Side::Sa1 && off < 0x0800) || (0x3000..0x3800).contains(&off) {
+                return 2;
+            }
+            if (0x6000..0x8000).contains(&off) {
+                return 1;
+            }
+            return if off >= 0x8000 { 0 } else { 255 };
+        }
+        match bank {
+            0x40..=0x6F => 1,
+            0xC0..=0xFF => 0,
+            _ => 255,
+        }
+    }
+
+    /// The SNES CPU (or its DMA) is using a device for this access.
+    fn snes_occupies(&mut self, addr: u32) {
+        let dev = Self::device(Side::Snes, addr);
+        if dev != 255 {
+            // How long the SNES CPU's access holds the device, fitted to SnesSpeedTest's
+            // hardware rates (ROM/ROM 5.43, I-RAM/I-RAM 3.74, BW-RAM/BW-RAM 2.68 MHz; we give
+            // 5.51, 3.77, 2.75).
+            let len = [16, 12, 12][dev as usize];
+            self.st.snes_dev = dev;
+            self.st.snes_until = self.st.last_target + len;
+        }
+    }
+
     pub fn snes_read(&mut self, addr: u32, rom: &[u8], bw: &mut [u8]) -> Option<u8> {
+        self.snes_occupies(addr);
         // Optional vector overrides for the SNES CPU (SCNT bits 4 / 6).
         if addr & 0xFF_FFFE == 0x00_FFEA && self.st.scnt & 0x10 != 0 {
             return Some((self.st.snv >> ((addr & 1) * 8)) as u8);
@@ -122,6 +163,7 @@ impl Sa1 {
     }
 
     pub fn snes_write(&mut self, addr: u32, v: u8, rom: &[u8], bw: &mut [u8]) -> bool {
+        self.snes_occupies(addr);
         self.write(Side::Snes, addr, v, rom, bw)
     }
 
@@ -132,6 +174,7 @@ impl Sa1 {
 
     /// Runs the SA-1 up to master clock `target`.
     pub fn sync(&mut self, target: u64, rom: &[u8], bw: &mut [u8]) {
+        self.st.last_target = target;
         if self.st.clock >= target {
             return;
         }
@@ -674,7 +717,15 @@ impl CpuBus for Sa1Bus<'_> {
         let bank = (addr >> 16) as u8;
         let off = addr & 0xFFFF;
         let bwram = (0x40..=0x5F).contains(&bank) || (0x60..=0x6F).contains(&bank) || (bank & 0x40 == 0 && (0x6000..0x8000).contains(&off));
-        st.clock += if bwram { 4 } else { 2 };
+        let dev = Sa1::device(Side::Sa1, addr);
+        let contended = dev == st.snes_dev && st.clock < st.snes_until;
+        if contended && dev != 0 {
+            // I-RAM / BW-RAM: wait for the SNES CPU's access to finish.
+            st.clock = st.snes_until;
+        }
+        // ROM is shared by time-slicing: while the SNES CPU reads it, an SA-1 ROM access takes
+        // a whole 5.37 MHz cycle (SnesSpeedTest README, note 2).
+        st.clock += if bwram || contended { 4 } else { 2 };
         if let Some(v) = v {
             st.mdr = v;
             return v;
@@ -685,8 +736,13 @@ impl CpuBus for Sa1Bus<'_> {
     }
 
     fn write(&mut self, addr: u32, value: u8) {
-        self.s.st.clock += 2;
-        self.s.st.mdr = value;
+        let st = &mut self.s.st;
+        let dev = Sa1::device(Side::Sa1, addr);
+        if dev == st.snes_dev && st.clock < st.snes_until {
+            st.clock = st.snes_until;
+        }
+        st.clock += 2;
+        st.mdr = value;
         self.s.write(Side::Sa1, addr, value, self.rom, self.bw);
     }
 
@@ -709,3 +765,4 @@ impl CpuBus for Sa1Bus<'_> {
         self.s.st.cfr_irq & self.s.st.cie & 0xE0 != 0
     }
 }
+
