@@ -13,6 +13,9 @@ struct Args {
     /// Frames to run.
     #[arg(long, default_value_t = 60)]
     frames: u32,
+    /// Print this many SRAM bytes (hex) after the run.
+    #[arg(long, default_value_t = 8)]
+    sram: usize,
     /// Write the final frame as a PNG.
     #[arg(long)]
     png: Option<PathBuf>,
@@ -51,7 +54,7 @@ fn main() -> anyhow::Result<()> {
     );
     let sram = &snes.bus.cart.sram;
     if !sram.is_empty() {
-        let n = sram.len().min(8);
+        let n = sram.len().min(args.sram);
         println!("sram[0..{n}] = {:02x?}  backdrop = {:04x}", &sram[..n], snes.bus.ppu.cgram[0]);
     }
     if let Some(p) = args.png {

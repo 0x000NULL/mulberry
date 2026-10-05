@@ -661,9 +661,8 @@ impl Bus {
     /// Runs the general-purpose DMA requested by $420B. The CPU is halted throughout.
     fn run_dma(&mut self) {
         self.dma_pending = 0;
-        // Align to an 8-clock boundary, then 8 clocks of overhead.
-        let align = (8 - (self.clock % 8) as u32) % 8;
-        self.advance(align + 8);
+        // 8 clocks of overhead (the caller aligned to the DMA clock).
+        self.advance(8);
         for ch in 0..8 {
             if self.mdmaen & (1 << ch) == 0 {
                 continue;
@@ -699,10 +698,12 @@ impl Bus {
     // ---- HDMA --------------------------------------------------------------------------
 
     fn hdma_init(&mut self) {
-        // Every channel is live again for the new frame; one enabled mid-frame without an init
-        // runs from whatever its registers hold, keeping its transfer flag (test_hdma #2).
+        // Every channel is live again for the new frame with its transfer flag cleared; one
+        // enabled mid-frame without an init runs from whatever its registers hold (test_hdma
+        // #2, test_hdmatiming #3: the first run after init doesn't transfer).
         for c in self.dma.iter_mut() {
             c.hdma_terminated = false;
+            c.hdma_do_transfer = false;
         }
         if self.hdmaen == 0 {
             return;
@@ -723,8 +724,9 @@ impl Bus {
     fn hdma_load_entry(&mut self, ch: usize) {
         let bank = (self.dma[ch].a1b as u32) << 16;
         let a = self.dma[ch].a2a;
+        // The line-count fetch adds no time of its own (test_hdmatiming: a line load costs
+        // nothing beyond the channel's 8 clocks; an indirect address load adds 16).
         let ntrl = self.read_a(bank | a as u32);
-        self.stall(8);
         let c = &mut self.dma[ch];
         c.a2a = a.wrapping_add(1);
         c.ntrl = ntrl;
@@ -757,10 +759,10 @@ impl Bus {
             return;
         }
         self.stall(18);
-        for ch in 0..8 {
-            if active & (1 << ch) == 0 || self.dma[ch].hdma_terminated {
-                continue;
-            }
+        // All channels transfer first, then all reload their line counters (test_hdmatiming:
+        // the two phases aren't interleaved per channel).
+        let live: Vec<usize> = (0..8).filter(|&ch| active & (1 << ch) != 0 && !self.dma[ch].hdma_terminated).collect();
+        for &ch in &live {
             self.mdmaen &= !(1 << ch);
             self.stall(8);
             if self.dma[ch].hdma_do_transfer {
@@ -783,6 +785,8 @@ impl Bus {
                     }
                 }
             }
+        }
+        for &ch in &live {
             let c = &mut self.dma[ch];
             c.ntrl = c.ntrl.wrapping_sub(1);
             c.hdma_do_transfer = c.ntrl & 0x80 != 0;
@@ -804,12 +808,14 @@ impl Bus {
             0 => {}
             1 => self.dma_pending = 2,
             _ => {
+                // The DMA controller takes the bus at a CPU cycle edge, aligned to its 8-clock
+                // counter; afterwards the CPU resumes only on a boundary of the cycle it was
+                // about to run: the time spent is rounded up to a whole number of that cycle's
+                // length (byuu's test_hdma #1 calibrates on the resulting phase).
                 let start = self.clock;
+                self.advance(((8 - self.clock % 8) % 8) as u32);
                 self.run_dma();
-                // The CPU resumes only on a boundary of the cycle DMA interrupted: the time
-                // spent is rounded up to a whole number of that cycle's length.
                 let spent = (self.clock - start) as u32;
-                // (byuu's test_hdma #1 calibrates on the resulting DMA phase.)
                 self.advance((clocks - spent % clocks) % clocks);
             }
         }
