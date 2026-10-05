@@ -191,6 +191,8 @@ pub struct Dsp {
     /// for the next voice.
     t_output: i32,
     t_looped: u8,
+    /// V3 found the voice needs 4 more samples; V4 decodes them.
+    t_decode: bool,
     endx_buf: u8,
     envx_buf: u8,
     outx_buf: u8,
@@ -244,6 +246,7 @@ impl Dsp {
             t_pitch: 0,
             t_output: 0,
             t_looped: 0,
+            t_decode: false,
             endx_buf: 0,
             envx_buf: 0,
             outx_buf: 0,
@@ -336,7 +339,7 @@ impl Dsp {
                 match (self.step - 2) % 3 {
                     0 => {
                         self.v7(k);
-                        self.v4(k + 1);
+                        self.v4(k + 1, ram);
                         self.v1((k + 3) & 7);
                     }
                     1 => {
@@ -353,7 +356,7 @@ impl Dsp {
             }
             20 => {
                 self.v7(6);
-                self.v4(7);
+                self.v4(7, ram);
                 self.v1(1);
             }
             21 => {
@@ -399,7 +402,7 @@ impl Dsp {
                 self.echo30(ram);
             }
             _ => {
-                self.v4(0);
+                self.v4(0, ram);
                 self.v1(2);
             }
         }
@@ -500,10 +503,17 @@ impl Dsp {
             self.run_envelope(v);
         }
 
-        // BRR decoding, 4 samples at a time, then the pitch counter.
+        // Whether V4 decodes 4 more samples, then the pitch counter.
+        let voice = &mut self.voices[v];
+        self.t_decode = voice.interp_pos >= 0x4000;
+        voice.interp_pos = ((voice.interp_pos & 0x3FFF) + self.t_pitch).min(0x7FFF);
+    }
+
+    /// The left mix, and BRR decoding: the block's second data byte is read here, a step
+    /// after V3 read the first (blargg "V3 BRR.sample.msb").
+    fn v4(&mut self, v: usize, ram: &[u8]) {
         self.t_looped = 0;
-        let voice = &self.voices[v];
-        if voice.interp_pos >= 0x4000 {
+        if self.t_decode {
             self.decode_brr(v, ram);
             let voice = &mut self.voices[v];
             voice.brr_offset += 2;
@@ -512,16 +522,11 @@ impl Dsp {
                 voice.brr_addr = voice.brr_addr.wrapping_add(9);
                 if self.t_brr_header & 1 != 0 {
                     voice.brr_addr = self.t_brr_next_addr;
-                    self.t_looped = bit;
+                    self.t_looped = 1 << v;
                 }
                 voice.brr_offset = 1;
             }
         }
-        let voice = &mut self.voices[v];
-        voice.interp_pos = ((voice.interp_pos & 0x3FFF) + self.t_pitch).min(0x7FFF);
-    }
-
-    fn v4(&mut self, v: usize) {
         self.voice_output(v, 0);
     }
 
