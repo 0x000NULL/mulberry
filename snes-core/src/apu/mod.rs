@@ -54,6 +54,9 @@ struct ApuBus {
     input: [u8; 4],
     /// SMP -> CPU ($F4-$F7 writes, read at $2140-$2143).
     output: [u8; 4],
+    /// $F8/$F9: two general-purpose registers (the S-SMP's unconnected P4/P5 ports). They
+    /// are not the RAM underneath, which the DSP can write (blargg "$F0-$FF are not ram").
+    aux: [u8; 2],
     timers: [Timer; 3],
     cycles: u64,
     samples: Vec<i16>,
@@ -85,7 +88,7 @@ impl ApuBus {
             0xF2 => self.dsp_addr,
             0xF3 => self.dsp.read(self.dsp_addr),
             0xF4..=0xF7 => self.input[(addr - 0xF4) as usize],
-            0xF8 | 0xF9 => self.aram[addr as usize],
+            0xF8 | 0xF9 => self.aux[(addr - 0xF8) as usize],
             0xFD..=0xFF => {
                 let t = &mut self.timers[(addr - 0xFD) as usize];
                 let v = t.out;
@@ -122,6 +125,7 @@ impl ApuBus {
             0xF2 => self.dsp_addr = v,
             0xF3 => self.dsp.write(self.dsp_addr, v),
             0xF4..=0xF7 => self.output[(addr - 0xF4) as usize] = v,
+            0xF8 | 0xF9 => self.aux[(addr - 0xF8) as usize] = v,
             0xFA..=0xFC => self.timers[(addr - 0xFA) as usize].target = v,
             _ => {}
         }
@@ -182,6 +186,7 @@ impl Apu {
                 control: 0xB0,
                 input: [0; 4],
                 output: [0; 4],
+                aux: [0; 2],
                 timers: Default::default(),
                 cycles: 0,
                 samples: Vec::new(),

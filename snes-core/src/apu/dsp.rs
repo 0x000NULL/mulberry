@@ -122,6 +122,8 @@ pub(super) struct Voice {
     hidden_env: i32,
     /// ENVX as it will be written at this voice's V9.
     t_envx_out: u8,
+    /// SRCN as read at V1.
+    srcn: u8,
 }
 
 impl Voice {
@@ -137,6 +139,7 @@ impl Voice {
             env: 0,
             hidden_env: 0,
             t_envx_out: 0,
+            srcn: 0,
         }
     }
 }
@@ -179,7 +182,6 @@ pub struct Dsp {
     t_dir: u8,
     t_esa: u8,
     t_echo_enabled: bool,
-    t_dir_addr: u16,
     t_brr_next_addr: u16,
     t_adsr0: u8,
     t_brr_header: u8,
@@ -189,7 +191,6 @@ pub struct Dsp {
     /// for the next voice.
     t_output: i32,
     t_looped: u8,
-    t_srcn: u8,
     endx_buf: u8,
     envx_buf: u8,
     outx_buf: u8,
@@ -236,7 +237,6 @@ impl Dsp {
             t_dir: 0,
             t_esa: 0,
             t_echo_enabled: false,
-            t_dir_addr: 0,
             t_brr_next_addr: 0,
             t_adsr0: 0,
             t_brr_header: 0,
@@ -244,7 +244,6 @@ impl Dsp {
             t_pitch: 0,
             t_output: 0,
             t_looped: 0,
-            t_srcn: 0,
             endx_buf: 0,
             envx_buf: 0,
             outx_buf: 0,
@@ -330,8 +329,8 @@ impl Dsp {
                 self.v6(0);
                 self.v3(1, ram);
             }
-            // Steps 2-19: voice k's V7, voice k+1's V4 and V1 of voice k+3 (or V8/V5/V2,
-            // V9/V6/V3) in a repeating pattern of three.
+            // Steps 2-19: voice k's V7, voice k+1's V4 and voice k+3's V1 (then V8/V5/V2,
+            // then V9/V6/V3) in a repeating pattern of three.
             2..=19 => {
                 let k = (self.step as usize - 2) / 3;
                 match (self.step - 2) % 3 {
@@ -409,14 +408,16 @@ impl Dsp {
 
     // ---- voices ------------------------------------------------------------------------
 
+    /// SRCN is read four steps (and one other voice's V1) ahead of V2, so it is latched per
+    /// voice (blargg "V1 srcn.start/loop").
     fn v1(&mut self, v: usize) {
-        self.t_dir_addr = (self.t_dir as u16) << 8 | (self.vreg(v, reg::SRCN) as u16) << 2;
-        self.t_srcn = self.vreg(v, reg::SRCN);
+        self.voices[v].srcn = self.vreg(v, reg::SRCN);
     }
 
     fn v2(&mut self, v: usize, ram: &[u8]) {
         // Key-on reads the start address, otherwise the loop address.
-        let entry = self.t_dir_addr.wrapping_add(if self.voices[v].kon_delay != 0 { 0 } else { 2 });
+        let dir_addr = (self.t_dir as u16) << 8 | (self.voices[v].srcn as u16) << 2;
+        let entry = dir_addr.wrapping_add(if self.voices[v].kon_delay != 0 { 0 } else { 2 });
         self.t_brr_next_addr =
             u16::from_le_bytes([ram[entry as usize], ram[entry.wrapping_add(1) as usize]]);
         self.t_adsr0 = self.vreg(v, reg::ADSR1);
@@ -568,11 +569,13 @@ impl Dsp {
         let i = ((voice.interp_pos >> 4) & 0xFF) as usize;
         let base = voice.buf_pos + (voice.interp_pos >> 12) as usize;
         let s = |k: usize| voice.buf[(base + k) % 12] as i32;
-        let mut out = (GAUSS[0xFF - i] * s(0)) >> 11;
-        out += (GAUSS[0x1FF - i] * s(1)) >> 11;
-        out += (GAUSS[0x100 + i] * s(2)) >> 11;
+        // 15-bit samples in, a 16-bit sum out: the third addition wraps, the last saturates.
+        // The result is the 15-bit sample kept in 16 bits with bit 0 clear.
+        let mut out = (GAUSS[0xFF - i] * s(0)) >> 10;
+        out += (GAUSS[0x1FF - i] * s(1)) >> 10;
+        out += (GAUSS[0x100 + i] * s(2)) >> 10;
         out = out as i16 as i32;
-        out += (GAUSS[i] * s(3)) >> 11;
+        out += (GAUSS[i] * s(3)) >> 10;
         clamp16(out) & !1
     }
 
@@ -639,6 +642,10 @@ impl Dsp {
             }
         }
 
+        // The new level is computed every sample; bent increase compares against it next
+        // time, clipped to 11 bits (a negative result reads as large), whether or not the
+        // rate lets it through.
+        self.voices[v].hidden_env = env & 0x7FF;
         if !self.rate_fires(rate) {
             return;
         }
@@ -649,9 +656,6 @@ impl Dsp {
         if voice.mode == EnvMode::Decay && (env >> 8) == level as i32 {
             voice.mode = EnvMode::Sustain;
         }
-        // Bent increase compares against the new level clipped to 11 bits (a negative
-        // result reads as large).
-        voice.hidden_env = env & 0x7FF;
         if env >= 0x7E0 && voice.mode == EnvMode::Attack {
             voice.mode = EnvMode::Decay;
         }
