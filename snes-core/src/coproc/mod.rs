@@ -7,18 +7,25 @@
 //! have no internal ROM); DSP-n and friends are HLE from documented behaviour - never a
 //! firmware dump.
 
-use crate::cart::Header;
+pub mod dsp1;
+
+use crate::cart::{Chip, DspKind, Header};
 
 #[derive(Default)]
 #[cfg_attr(feature = "savestate", derive(serde::Serialize, serde::Deserialize))]
 pub enum Coproc {
     #[default]
     None,
+    /// DSP-1 / DSP-1B, HLE (`dsp1`).
+    Dsp1(Box<dsp1::Dsp1>),
 }
 
 impl Coproc {
     /// The chip for a cartridge, from its header.
-    pub fn for_header(_header: &Header) -> Coproc {
+    pub fn for_header(header: &Header) -> Coproc {
+        if header.has_chip(Chip::Dsp(DspKind::Dsp1)) {
+            return Coproc::Dsp1(Box::new(dsp1::Dsp1::new(header)));
+        }
         Coproc::None
     }
 
@@ -29,17 +36,19 @@ impl Coproc {
     /// A CPU read of the cartridge. `Some` claims the access; `None` falls through to the
     /// board's ROM/SRAM page table.
     #[inline]
-    pub fn read(&mut self, _addr: u32, _rom: &[u8], _sram: &mut [u8]) -> Option<u8> {
+    pub fn read(&mut self, addr: u32, _rom: &[u8], _sram: &mut [u8]) -> Option<u8> {
         match self {
             Coproc::None => None,
+            Coproc::Dsp1(d) => d.read(addr),
         }
     }
 
     /// A CPU write to the cartridge. `true` claims it.
     #[inline]
-    pub fn write(&mut self, _addr: u32, _value: u8, _rom: &[u8], _sram: &mut [u8]) -> bool {
+    pub fn write(&mut self, addr: u32, value: u8, _rom: &[u8], _sram: &mut [u8]) -> bool {
         match self {
             Coproc::None => false,
+            Coproc::Dsp1(d) => d.write(addr, value),
         }
     }
 
@@ -47,7 +56,7 @@ impl Coproc {
     #[inline]
     pub fn sync(&mut self, _clock: u64, _rom: &[u8], _sram: &mut [u8]) {
         match self {
-            Coproc::None => {}
+            Coproc::None | Coproc::Dsp1(_) => {}
         }
     }
 
@@ -55,13 +64,14 @@ impl Coproc {
     #[inline]
     pub fn irq(&self) -> bool {
         match self {
-            Coproc::None => false,
+            Coproc::None | Coproc::Dsp1(_) => false,
         }
     }
 
     pub fn reset(&mut self) {
         match self {
             Coproc::None => {}
+            Coproc::Dsp1(d) => d.reset(),
         }
     }
 }
