@@ -4,9 +4,11 @@ Every test ROM in `tests/golden.toml` and `tests/carts.toml`, and every title ch
 its result. Each failure states its cause. "Screen" means the ROM reports only on screen: the
 frame was reviewed and its hash pinned.
 
-**Summary (2026-10-05):** 65816 SingleStepTests 100% (5,120,000, every bus cycle); PeterLemon
-CPUTest 23/23; cartridge mapping 164/164; M2 timing gate 14/14 backdrop tests + 5 screen tests
-(`tests/timing.toml`, `tests/golden.toml`); blargg spc_timer and spc_mem_access_times pass.
+**Summary (2026-10-06, v0.3.1):** 65816 SingleStepTests 100% (5,120,000, every bus cycle) plus
+the 308 cputest errata; PeterLemon CPUTest 23/23; cartridge mapping 164/164; timing 15/15
+backdrop tests (`tests/timing.toml`, test_irqb included) + screen goldens (`tests/golden.toml`,
+122); SPC700 SST 100%, blargg spc_dsp6 111/111; PeterLemon GSU 31/31; absindx SA-1 222/222; 21
+commercial titles pinned (Titles). Open items: "M7 accuracy pass: exit" below.
 
 ## CPU
 
@@ -58,7 +60,8 @@ Paths are under `snes-test-roms/` (higan's collection). byuu's tests pass with a
 | byuu test_hdmatiming | FAIL | 5/12 rows exact (2026-10-06, after the init charge) (transfer and indirect costs), the rest within ±1-2 dots, "position 2" 14 dots: HDMA runs mid-CPU-cycle; running it at the cycle edge with 8-clock alignment + CPU resync was tried and was worse. Open: the CPU/HDMA sync points |
 | test_irqb | PASS | 5/5 (in tests/timing.toml). #5 runs code from $217F: an implied instruction's internal cycle drives PBR:PC on the bus, and when that is a B-bus address the read strobe fires (WMDATA increments, SLHV latches), at the internal cycle's 6 clocks. Inferred from this test (not in fullsnes); a real read on the interrupt entry's second cycle was tried first and breaks #1 |
 | test_hdmasync, test_dot_timing, test_vram_timing, test_oam | not scored | menu programs with no pass/fail screen |
-| Sour timing_test, op_timing_test; SnesSpeedTest | not scored yet | print measured values; reference screenshots exist for SnesSpeedTest (compare in M7) |
+| Sour timing_test, op_timing_test | not scored | print measured values; no hardware reference |
+| SnesSpeedTest | close | scored against the hardware capture: see its row under Titles |
 | KungFuFurby irq.smc, nmi.smc | not scored | unknown protocol, no source |
 
 ## Cartridge
@@ -76,7 +79,7 @@ Paths are under `snes-test-roms/` (higan's collection). byuu's tests pass with a
 | SingleStepTests SPC700 | PASS | 256,000 tests, registers, memory and bus cycles |
 | blargg spc_timer, spc_mem_access_times | PASS | |
 | blargg spc_smp | all but "verify IPL ROM" | that sub-test CRCs Nintendo's IPL dump; our clean-room IPL can't pass it by design |
-| blargg spc_dsp6 | FAIL (in progress) | the APU branch is at 99/111 (merges with M5) |
+| blargg spc_dsp6 | PASS | 111/111 (M5) |
 
 ## Coprocessors (M8)
 

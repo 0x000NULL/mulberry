@@ -45,7 +45,15 @@ state, F7 load state, F2 the states screen, F6 write the `.srm`, F4 reset, F11 s
 Battery saves are `<game>.srm` beside the game. Save states are `<game>.s<N>.state` with a
 picture beside each; slot 9 is the resume point.
 
-## Not yet
+## The library
 
-DSP-1 (Super Mario Kart, Pilotwings) and SA-1 (Super Mario RPG, Kirby Super Star) games don't
-run yet; they come in a later release. PAL titles run at 50 Hz.
+Tabs across the top: All, Recent, Favourites, then one per enhancement chip among your games
+(SuperFX, SA-1, DSP-1, S-DD1, SPC7110). F4 / Shift+F4 or a gamepad's shoulder buttons turn them;
+F5 or the gamepad's Y stars a game. Type to search.
+
+## What runs
+
+Plain cartridges and every enhancement chip family: SuperFX (Star Fox, Yoshi's Island), SA-1
+(Super Mario RPG, Kirby Super Star), DSP-1 (Super Mario Kart, Pilotwings), S-DD1 (Star Ocean)
+and SPC7110 with its clock. Not supported: DSP-2/3/4, Cx4, ST010/011/018 and OBC1 games, and
+MSU-1. PAL games run at 50 Hz. `docs/COMPAT.md` lists every game and test checked.
