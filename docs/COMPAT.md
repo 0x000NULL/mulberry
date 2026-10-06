@@ -120,6 +120,15 @@ its hypothesis and evidence are in the rows above.
 | SnesSpeedTest | close | uncontended rows exact after the SA-1 jump cycle; contended ROM/ROM and DMA ROM/ROM 5-8% fast (row in Titles) |
 | Air Strike Patrol, Uniracers, Mortal Kombat | PASS (addendum 2026-10-06) | see Titles: ASP needed mid-line INIDISP (its jet shadow); Uniracers' mid-frame OAM write is noted; MK clean |
 
+## M9 polish (2026-10-06)
+
+| Area | Result | Notes |
+|---|---|---|
+| Save states | PASS | SNSS v1, unchanged since v0.1.0 (`state_layout_fingerprint`). Round trips are frame-exact for PeterLemon ROMs, SMW, KSS (SA-1), and `roundtrip_every_chip`: Yoshi's Island and Star Fox (GSU-2/1), Super Mario Kart and Pilotwings (DSP-1), Star Ocean (S-DD1), Momotarou Dentetsu Happy, Super Power League 4 and Tengai Makyou Zero (SPC7110, RTC). Rewind is built on the same states (frontend) |
+| PAL | PASS | `tests/pal.rs` on a Europe-header cartridge of our own: 312 x 1364 clocks per frame at 21.28137 MHz (50.007 Hz), 32 kHz audio at that rate, the PAL bit in $213F, 239-line overscan. No PAL commercial dump on hand |
+| MSU-1 | not implemented | optional in the brief; no MSU-1 content on hand |
+| Per-game entries | PASS | every dump in MULBERRY_ROMS (21 titles) is pinned in tests/compat.toml and has a row below |
+
 ## Titles
 
 `tests/compat.toml`: commercial dumps from `MULBERRY_ROMS`, input scripts in `tests/inputs/`,

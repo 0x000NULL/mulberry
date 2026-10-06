@@ -100,6 +100,46 @@ fn roundtrip_sa1() {
     assert_eq!(snes_test::frame_hash(&snes), want);
 }
 
+/// Every coprocessor's state round-trips (chip registers, caches, RAMs, the RTC): each title
+/// is saved mid-game, run 120 frames, loaded and run again; the frames must match.
+#[test]
+fn roundtrip_every_chip() {
+    let Some(roms) = std::env::var_os("MULBERRY_ROMS") else { return };
+    let cases: [(&str, Option<&str>, u32); 8] = [
+        ("Super Mario World 2 - Yoshi's Island (USA) (Rev 1).sfc", Some("yi-1-1.toml"), 5300), // GSU-2
+        ("Star Fox (USA) (Rev 2).sfc", Some("starfox-training.toml"), 4000),                  // GSU-1
+        ("Super Mario Kart (USA).sfc", Some("smk-mc1.toml"), 3650),                           // DSP-1
+        ("Pilotwings (USA).sfc", Some("pilotwings-lesson1.toml"), 6000),                      // DSP-1
+        ("Star Ocean (Japan).sfc", Some("star-ocean-new-game.toml"), 1900),                   // S-DD1
+        ("Momotarou Dentetsu Happy (Japan).sfc", None, 2400),                                 // SPC7110
+        ("Super Power League 4 (Japan).sfc", Some("spl4-open.toml"), 3700),                   // SPC7110
+        ("Tengai Makyou Zero (Japan).sfc", None, 2700),                                       // SPC7110 + RTC
+    ];
+    for (file, input, at) in cases {
+        let path = std::path::Path::new(&roms).join(file);
+        if !path.exists() {
+            continue;
+        }
+        let script = match input {
+            Some(name) => snes_test::InputScript::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/inputs").join(name)).unwrap(),
+            None => snes_test::InputScript::default(),
+        };
+        let data = snes_test::load_rom(&path).unwrap();
+        let mut snes = snes_core::Snes::from_rom(&data).unwrap();
+        snes_test::run_with_input(&mut snes, &script, at, |_, _| {}).unwrap();
+        let state = snes.save_state();
+        for _ in 0..120 {
+            snes.run_frame();
+        }
+        let want = snes_test::frame_hash(&snes);
+        snes.load_state(&state).unwrap();
+        for _ in 0..120 {
+            snes.run_frame();
+        }
+        assert_eq!(snes_test::frame_hash(&snes), want, "{file}: replay after load differs");
+    }
+}
+
 /// A 32 KiB LoROM of our own: a valid header, the reset vector at $8000 and `BRA *` there.
 fn tiny_lorom() -> Vec<u8> {
     let mut rom = vec![0u8; 0x8000];
