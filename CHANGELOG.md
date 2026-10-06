@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.0 — 2026-10-06
+
+- A.S.P. - Air Strike Patrol: the jet's shadow shows. The game draws it by changing the screen
+  brightness partway through each line, which Mulberry now follows.
+- Uniracers and Mortal Kombat run.
+- Chrono Trigger and Final Fantasy III are now checked frame by frame.
+- Timing fixes: interrupts taken while code runs from hardware registers, the cost of HDMA setup
+  at the start of each frame, and the SA-1's extra cycle on jumps into ROM.
+- PAL (50 Hz) timing and audio verified.
+- Save states and rewind checked on every enhancement chip. Save states from v0.2.0 still load.
+
 ## v0.2.0 — 2026-10-05
 
 Every enhancement chip family Mulberry set out to cover now runs. Like the rest of the
