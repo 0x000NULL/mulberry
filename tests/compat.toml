@@ -184,3 +184,17 @@ path = "Mortal Kombat (USA) (Rev 1).sfc"
 # M7: the attract sequence: 300 credits; 600 Goro; 1500 the title menu; 2400 the high scores;
 # 3000 Johnny Cage's biography.
 checkpoints = [[300, "f5f311b24149e303"], [600, "dbc615e19eb8c208"], [1500, "29956c055d6bda0a"], [2400, "cbb17dde6cee8753"], [3000, "85fcbaa33d1cad5c"]]
+
+[[title]]
+name = "Chrono Trigger"
+path = "Chrono Trigger (USA).sfc"
+# M9: the attract intro with no input: 1600 the title (pendulum); 2400 the floating island;
+# 3200 the Epoch over the ruins; 4000 the battle in space (Flea, HP/MP window); 4800 the forest.
+checkpoints = [[1600, "2b303672871a2db2"], [2400, "012b708f293c90b1"], [3200, "adaf769c0672f39b"], [4000, "a23b5af61aa0cdc6"], [4800, "cea1599b0f5f1dab"]]
+
+[[title]]
+name = "Final Fantasy III (VI)"
+path = "Final Fantasy III (USA) (Rev 1).sfc"
+# M9: the opening with no input: 400 the Square card; 2400 the title over the storm clouds;
+# 3200 the title with copyright; 4800 the pan down to the Narshe cliffs.
+checkpoints = [[400, "f2e3b9e91f794c9b"], [2400, "67b291e3d3a6b5df"], [3200, "b972cb11d4a94e5e"], [4800, "d48a95dc7e436a81"]]
