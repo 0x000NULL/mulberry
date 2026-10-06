@@ -32,6 +32,7 @@ const PINS: &[(&str, u64)] = &[
     ("library-empty-nofolder", 0x640BCBF8C743320B),
     ("library-favourites", 0xCFC8A77CB037B046),
     ("library-favourites-none", 0x598F8DDC7B1E2607),
+    ("library-chips", 0xAF70981231BA20AE),
     ("library-recent", 0x9F946ADEAB953779),
     ("library-unreadable", 0x05FF5FEFFFC95234),
     ("overlay-resume", 0x9A1A816963737F4B),

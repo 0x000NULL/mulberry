@@ -138,12 +138,6 @@ impl LibraryTab {
             LibraryTab::Favourites => "Favourites",
         }
     }
-
-    /// The next tab (`step` 1) or the previous one (-1), wrapping.
-    pub fn step(self, step: i32) -> LibraryTab {
-        let i = Self::ALL.iter().position(|t| *t == self).unwrap_or(0) as i32;
-        Self::ALL[(i + step).rem_euclid(Self::ALL.len() as i32) as usize]
-    }
 }
 
 /// Quitting mid-game keeps the place (`<rom>.s9.state`); what the next start does with it.

@@ -292,20 +292,57 @@ pub fn write_picture_png(pic: &[u16], out: &Path) -> Result<()> {
     Ok(())
 }
 
+/// A cartridge's library tab: the enhancement chip on its board that Mulberry emulates
+/// (`superfx`, `sa1`, `dsp1`, `sdd1`, `spc7110`), `""` for none or for one it doesn't run.
+pub fn chip_tag(h: &snes_core::cart::Header) -> &'static str {
+    use snes_core::cart::{Chip, DspKind};
+    // In the order the core picks the chip (`Coproc::for_header`).
+    for (chip, tag) in [
+        (Chip::Sa1, "sa1"),
+        (Chip::Sdd1, "sdd1"),
+        (Chip::Spc7110, "spc7110"),
+        (Chip::SuperFx, "superfx"),
+        (Chip::Dsp(DspKind::Dsp1), "dsp1"),
+    ] {
+        if h.has_chip(chip) {
+            return tag;
+        }
+    }
+    ""
+}
+
+/// The label a library tab shows for a [`chip_tag`].
+pub fn chip_tab_label(tag: &str) -> String {
+    match tag {
+        "superfx" => "SuperFX".into(),
+        "sa1" => "SA-1".into(),
+        "dsp1" => "DSP-1".into(),
+        "sdd1" => "S-DD1".into(),
+        "spc7110" => "SPC7110".into(),
+        other => other.to_uppercase(),
+    }
+}
+
 impl Platform for SnesPlatform {
     fn extensions(&self) -> &'static [&'static str] {
         &["sfc", "smc", "zip"]
     }
 
     fn probe(&self, path: &Path) -> RomInfo {
+        self.probe_system(path).0
+    }
+
+    /// The library tabs: one per enhancement chip Mulberry runs ([`chip_tag`]), `""` for a plain
+    /// cartridge (and one it can't read).
+    fn probe_system(&self, path: &Path) -> (RomInfo, String) {
         let rom = match snes_test::load_rom(path) {
             Ok(rom) => rom,
-            Err(e) => return RomInfo { unreadable: Some(format!("{e:#}")), ..RomInfo::default() },
+            Err(e) => return (RomInfo { unreadable: Some(format!("{e:#}")), ..RomInfo::default() }, String::new()),
         };
         let rom_len = rom.len() as u64;
         let cart = match snes_core::cart::Cart::load(&rom) {
             Ok(c) => c,
-            Err(e) => return RomInfo { rom_len, unreadable: Some(e.to_string()), ..RomInfo::default() },
+            Err(e) => return (RomInfo { rom_len, unreadable: Some(e.to_string()), ..RomInfo::default() }, String::new()),
         };
         let h = &cart.header;
         let crc = snes_core::crc32::crc32(cart.rom());
@@ -315,14 +352,15 @@ impl Platform for SnesPlatform {
         } else {
             h.title.clone()
         };
-        RomInfo {
+        let info = RomInfo {
             rom_len,
             code: code_of(h.game_code.as_deref(), crc),
             version: h.version,
             save: save_kind(battery).into(),
             header_title,
             unreadable: None,
-        }
+        };
+        (info, chip_tag(h).to_string())
     }
 
     fn slot_art(&self, rom: &Path) -> Option<Art> {
@@ -404,6 +442,35 @@ pub mod tests {
         assert!(got.iter().find(|e| e.title == "Tiny.sfc").unwrap().unreadable.is_some());
         assert!(got.iter().find(|e| e.title == "Broken (USA).zip").unwrap().unreadable.is_some());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn probe_system_tags_the_enhancement_chip() {
+        let dir = temp_dir("chiptag");
+        fs::write(dir.join("Loop Test (USA).sfc"), test_rom(true)).unwrap();
+        let (info, tag) = SnesPlatform.probe_system(&dir.join("Loop Test (USA).sfc"));
+        assert!(info.unreadable.is_none());
+        assert_eq!(tag, "", "a plain cartridge has no tab of its own");
+        let (_, tag) = SnesPlatform.probe_system(&dir.join("missing.sfc"));
+        assert_eq!(tag, "");
+        let _ = fs::remove_dir_all(&dir);
+        // The commercial dumps, when present: one per chip family.
+        let Some(roms) = std::env::var_os("MULBERRY_ROMS") else { return };
+        for (file, want) in [
+            ("Super Mario All-Stars + Super Mario World (USA).sfc", ""),
+            ("Super Mario World 2 - Yoshi's Island (USA) (Rev 1).sfc", "superfx"),
+            ("Star Fox (USA) (Rev 2).sfc", "superfx"),
+            ("Kirby Super Star (USA).sfc", "sa1"),
+            ("Super Mario Kart (USA).sfc", "dsp1"),
+            ("Pilotwings (USA).sfc", "dsp1"),
+            ("Star Ocean (Japan).sfc", "sdd1"),
+            ("Tengai Makyou Zero (Japan).sfc", "spc7110"),
+        ] {
+            let path = Path::new(&roms).join(file);
+            if path.exists() {
+                assert_eq!(SnesPlatform.probe_system(&path).1, want, "{file}");
+            }
+        }
     }
 
     #[test]

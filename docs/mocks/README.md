@@ -43,3 +43,11 @@ Fonts (Archivo, Source Serif 4, IBM Plex Mono, Silkscreen) load from Google Font
 
 [SNES game N], [GB game N], [GBC game N], [GAME CODE], [CHIP], [VERSION], [HH:MM], [DATE],
 [CONTROLLER].
+
+## Mulberry deviations
+
+- Desktop library, chip tabs (2026-10-06, fruit-basket v0.5.0 system tags): no Mulberry board
+  shows them. After ALL / RECENT / FAVOURITES the head lists one tab per enhancement chip found
+  in the library (SA-1, S-DD1, DSP-1, SPC7110, SuperFX; plain cartridges have none), drawn like
+  the existing head tabs. The pattern is Olive's phone library (All / Game Boy / Color). A chip
+  tab is ALL filtered to that chip and isn't remembered across runs.

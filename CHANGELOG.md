@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 — 2026-10-06
+
+- Library tabs for enhancement-chip games: after All, Recent and Favourites, one tab each for the
+  SuperFX, SA-1, DSP-1, S-DD1 and SPC7110 games in your library.
+- Built on fruit-basket v0.5.0.
+
 ## v0.3.0 — 2026-10-06
 
 - A.S.P. - Air Strike Patrol: the jet's shadow shows. The game draws it by changing the screen

@@ -18,9 +18,12 @@
 //! Enter plays.
 //!
 //! Tabs (in the head, left of Find): ALL, RECENT (newest first) and FAVOURITES (starred games,
-//! alphabetical). F4 / Shift+F4 or a pad's shoulder buttons turn them, a click picks one; F5 or
-//! a pad's Y stars the selection. The console slot keeps the last-played game on ALL and RECENT,
-//! and on FAVOURITES only when it is starred. Find filters within the tab.
+//! alphabetical), then one per enhancement chip found in the library (SuperFX, SA-1, DSP-1, S-DD1,
+//! SPC7110: `glue::chip_tag`, the library's system tags). F4 / Shift+F4 or a pad's shoulder
+//! buttons turn them, a click picks one; F5 or a pad's Y stars the selection. A chip tab is ALL
+//! filtered to that chip; it isn't remembered across runs (Settings keeps the first three).
+//! The console slot keeps the last-played game on ALL and RECENT, on FAVOURITES only when it is
+//! starred, and on a chip tab only when it has that chip. Find filters within the tab.
 //!
 //! Empty library (Strawberry's board 05, in Mulberry's colours and name): the case shows three
 //! rows of dashed placeholders (the console slot says CRABAPPLE, the next cell says where to put
@@ -74,6 +77,22 @@ enum Empty {
     Scanning,
     /// The folders were scanned and hold no games.
     NoGames,
+}
+
+/// A head tab: one of the settings' three, or a chip (a library system tag).
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum HeadTab {
+    Base(LibraryTab),
+    System(String),
+}
+
+impl HeadTab {
+    fn label(&self) -> String {
+        match self {
+            HeadTab::Base(t) => t.label().to_string(),
+            HeadTab::System(s) => crate::glue::chip_tab_label(s),
+        }
+    }
 }
 
 fn empty_state(lib: &Library) -> Option<Empty> {
@@ -290,7 +309,9 @@ pub struct LibraryScreen {
     tab: LibraryTab,
     favourites: Vec<PathBuf>,
     recent: Vec<PathBuf>,
-    tab_rects: Vec<(Rect, LibraryTab)>,
+    /// A chip tab (a library system tag) shown instead of `tab`, which is then `All`.
+    system: Option<String>,
+    tab_rects: Vec<(Rect, HeadTab)>,
     // render caches
     handheld: Drawing,
     case_cache: Option<(u32, u32, Pixmap)>,
@@ -342,6 +363,7 @@ impl LibraryScreen {
             tab: LibraryTab::All,
             favourites: Vec::new(),
             recent: Vec::new(),
+            system: None,
             tab_rects: Vec::new(),
             handheld: drawings::parse(crate::brand::TV_LIBRARY),
             case_cache: None,
@@ -373,12 +395,37 @@ impl LibraryScreen {
     }
 
     pub fn set_tab(&mut self, tab: LibraryTab) {
-        if self.tab != tab {
-            self.tab = tab;
-            self.scroll = 0.0;
-            self.scroll_target = 0.0;
-            self.reveal = true;
+        self.set_head(HeadTab::Base(tab));
+    }
+
+    /// The chip tab showing, if any (a library system tag).
+    pub fn system(&self) -> Option<&str> {
+        self.system.as_deref()
+    }
+
+    fn head_tab(&self) -> HeadTab {
+        match &self.system {
+            Some(s) => HeadTab::System(s.clone()),
+            None => HeadTab::Base(self.tab),
         }
+    }
+
+    /// The tabs in head order: ALL, RECENT, FAVOURITES, then the library's chips.
+    fn head_tabs(lib: &Library) -> Vec<HeadTab> {
+        LibraryTab::ALL.iter().map(|t| HeadTab::Base(*t)).chain(lib.systems().into_iter().map(|s| HeadTab::System(s.to_string()))).collect()
+    }
+
+    fn set_head(&mut self, h: HeadTab) {
+        if h == self.head_tab() {
+            return;
+        }
+        (self.tab, self.system) = match h {
+            HeadTab::Base(t) => (t, None),
+            HeadTab::System(s) => (LibraryTab::All, Some(s)),
+        };
+        self.scroll = 0.0;
+        self.scroll_target = 0.0;
+        self.reveal = true;
     }
 
     /// The starred games.
@@ -428,12 +475,22 @@ impl LibraryScreen {
         if self.tab == LibraryTab::Favourites && console_path.as_deref().is_some_and(|p| !self.is_favourite(p)) {
             console_path = None;
         }
+        if let Some(sys) = self.system.as_deref()
+            && console_path.as_deref().is_some_and(|p| lib.system_of(p) != sys)
+        {
+            console_path = None;
+        }
         let entries = lib.entries();
         let console = console_path.and_then(|p| entries.iter().position(|e| e.path == p));
         let q = self.find.to_lowercase();
         let keep = |i: usize, e: &LibraryEntry| Some(i) != console && matches_find(e, &q);
         let carts = match self.tab {
-            LibraryTab::All => entries.iter().enumerate().filter(|(i, e)| keep(*i, e)).map(|(i, _)| i).collect(),
+            LibraryTab::All => entries
+                .iter()
+                .enumerate()
+                .filter(|(i, e)| keep(*i, e) && self.system.as_deref().is_none_or(|s| lib.system_of(&e.path) == s))
+                .map(|(i, _)| i)
+                .collect(),
             LibraryTab::Recent => self
                 .recent
                 .iter()
@@ -524,10 +581,19 @@ impl LibraryScreen {
         if input.pad_buttons.contains(&gilrs::Button::RightTrigger) {
             turn = 1;
         }
-        let clicked_tab = if input.clicked { self.tab_rects.iter().find(|(r, _)| r.contains(input.mouse)).map(|(_, t)| *t) } else { None };
-        let new_tab = clicked_tab.or((turn != 0).then(|| self.tab.step(turn)));
-        if let Some(t) = new_tab.filter(|t| *t != self.tab) {
-            self.set_tab(t);
+        // A chip tab whose last cartridge left the library falls back to ALL.
+        if self.system.as_deref().is_some_and(|s| !lib.systems().contains(&s)) {
+            self.set_head(HeadTab::Base(LibraryTab::All));
+        }
+        let clicked_tab = if input.clicked { self.tab_rects.iter().find(|(r, _)| r.contains(input.mouse)).map(|(_, t)| t.clone()) } else { None };
+        let stepped = (turn != 0).then(|| {
+            let tabs = Self::head_tabs(lib);
+            let i = tabs.iter().position(|t| *t == self.head_tab()).unwrap_or(0) as i32;
+            tabs[(i + turn).rem_euclid(tabs.len() as i32) as usize].clone()
+        });
+        if let Some(h) = clicked_tab.or(stepped).filter(|h| *h != self.head_tab()) {
+            self.set_head(h);
+            let t = self.tab;
             let grid = self.grid(lib);
             if self.sel_cell(&grid, lib).is_none() {
                 let cell = if grid.console.is_some() || grid.carts.is_empty() { 0 } else { 1 };
@@ -785,7 +851,9 @@ impl LibraryScreen {
         // the tabs, right-aligned before Find, as `widgets::tabs` draws them
         let on = Style::interface_bold(fnt::INTERFACE_BODY).color(pal.fg);
         let off = Style::interface_bold(fnt::INTERFACE_BODY).color(pal.fg2);
-        let widths: Vec<f32> = LibraryTab::ALL.iter().map(|t| cv.measure(t.label(), &on)).collect();
+        let tabs = Self::head_tabs(lib);
+        let labels: Vec<String> = tabs.iter().map(HeadTab::label).collect();
+        let widths: Vec<f32> = labels.iter().map(|l| cv.measure(l, &on)).collect();
         let mut tx = fx - 32.0 - widths.iter().sum::<f32>() - TAB_GAP * (widths.len() - 1) as f32;
         let tabs_x = tx;
         let ty = (lay::HEAD_H - lay::HEAD_RULE - on.size * 1.2) / 2.0 + 1.0;
@@ -797,13 +865,14 @@ impl LibraryScreen {
         let ctx = cv.fonts.ellipsize_middle(&st, &ctx, (tabs_x - 24.0 - x).max(0.0));
         cv.text_baseline(x, baseline - 1.0, &ctx, &st);
         self.tab_rects.clear();
-        for (t, tw) in LibraryTab::ALL.iter().zip(&widths) {
-            let active = *t == self.tab;
-            cv.text(tx, ty, t.label(), if active { &on } else { &off });
+        let current = self.head_tab();
+        for ((t, label), tw) in tabs.into_iter().zip(&labels).zip(&widths) {
+            let active = t == current;
+            cv.text(tx, ty, label, if active { &on } else { &off });
             if active {
                 cv.fill_rect(tx, lay::HEAD_H - lay::HEAD_RULE, *tw, 2.5, pal.spot);
             }
-            self.tab_rects.push((Rect::new(tx - 6.0, 0.0, tw + 12.0, lay::HEAD_H), *t));
+            self.tab_rects.push((Rect::new(tx - 6.0, 0.0, tw + 12.0, lay::HEAD_H), t));
             tx += tw + TAB_GAP;
         }
         widgets::underline_field(cv, fx, 20.0, FIND_W, "FIND", &self.find, "Title or code", self.find_focus, pal);
@@ -1493,6 +1562,40 @@ mod tests {
     }
 
     #[test]
+    fn chip_tabs_follow_the_library_system_tags() {
+        let dir = temp("chiptabs");
+        let mut lib = lib_with(&dir, |_| {});
+        let p = |t: &str| dir.join(format!("{t}.sfc"));
+        lib.set_system(&p("Bravo"), "superfx");
+        lib.set_system(&p("Delta"), "superfx");
+        lib.set_system(&p("Golf"), "sa1");
+        assert_eq!(lib.systems(), vec!["sa1", "superfx"]);
+        let mut s = screen();
+        s.update(&UiInput::default(), &lib);
+        let labels: Vec<String> = LibraryScreen::head_tabs(&lib).iter().map(HeadTab::label).collect();
+        assert_eq!(labels, ["All", "Recent", "Favourites", "SA-1", "SuperFX"]);
+        s.update(&key(Key::F4), &lib);
+        s.update(&key(Key::F4), &lib);
+        // A chip tab reports ALL to Settings (chip tabs aren't remembered).
+        assert_eq!(s.update(&key(Key::F4), &lib), LibraryOutcome::TabChanged(LibraryTab::All));
+        assert_eq!(s.system(), Some("sa1"));
+        assert_eq!(titles(&s, &lib).1, vec!["Golf".to_string()]);
+        s.update(&key(Key::F4), &lib);
+        assert_eq!(s.system(), Some("superfx"));
+        assert_eq!(titles(&s, &lib).1, vec!["Bravo".to_string(), "Delta".to_string()]);
+        s.update(&key(Key::F4), &lib);
+        assert_eq!((s.system(), s.tab()), (None, LibraryTab::All), "wraps to ALL");
+        // The last SA-1 cartridge leaves: its tab goes, and a screen showing it falls back to ALL.
+        s.update(&UiInput { pad_buttons: vec![gilrs::Button::LeftTrigger], ..UiInput::default() }, &lib);
+        s.update(&UiInput { pad_buttons: vec![gilrs::Button::LeftTrigger], ..UiInput::default() }, &lib);
+        assert_eq!(s.system(), Some("sa1"));
+        lib.set_system(&p("Golf"), "");
+        s.update(&UiInput::default(), &lib);
+        assert_eq!((s.system(), s.tab()), (None, LibraryTab::All));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn last_played_sits_in_the_console_slot_and_starts_selected() {
         let dir = temp("console");
         let mut lib = lib_with(&dir, |_| {});
@@ -1830,6 +1933,17 @@ mod tests {
         s.update(&UiInput::default(), &lib);
         s.render(&mut cv, &lib);
         crate::pinned::check_canvas("library-favourites-none", &cv);
+        s.set_tab(LibraryTab::All);
+        // chip tabs after FAVOURITES; the SuperFX one showing
+        lib.set_system(&p("Metroid", "A2C89CB9"), "superfx");
+        lib.set_system(&p("Castlevania", "856114C8"), "superfx");
+        lib.set_system(&p("Mega Man 2", "0FCFC04D"), "sa1");
+        for _ in 0..4 {
+            s.update(&UiInput { pad_buttons: vec![gilrs::Button::RightTrigger], ..UiInput::default() }, &lib);
+        }
+        assert_eq!(s.system(), Some("superfx"));
+        s.render(&mut cv, &lib);
+        crate::pinned::check_canvas("library-chips", &cv);
         s.set_tab(LibraryTab::All);
         let empty = Library::from_entries(vec![PathBuf::from("Games")], Vec::new());
         let mut s2 = screen();
