@@ -56,4 +56,6 @@ The design contract. Code layout is in CONTRIBUTING.md; this says how time and d
   trailing CRC-32. Frame buffers and per-line scratch are `serde(skip)`. The layout has not
   changed since v0.1.0; `state_layout_fingerprint` fails on any change, which then needs a
   version bump (old states start fresh). The frontend's slot files use the magic `SNSL`, slot 9
-  is the resume point, and rewind is built on the same states.
+  is the resume point, and rewind is built on the same states. snes-ffi exposes the same state
+  format to the iOS and Android apps (fruit-basket-ios, fruit-basket-android at v0.3.1), so a
+  layout change also invalidates their saved states.
