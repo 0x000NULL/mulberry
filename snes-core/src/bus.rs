@@ -527,7 +527,14 @@ impl Bus {
 
     fn write_b(&mut self, reg: u8, v: u8) {
         match reg {
-            0x00..=0x3F => self.ppu.write(reg, v),
+            0x00 => {
+                self.ppu.write(reg, v);
+                // Mid-line: the line was drawn at RENDER_H; re-shade from the beam on.
+                if self.h > RENDER_H && self.h < RENDER_H + 4 * 256 {
+                    self.ppu.inidisp_mid_line(((self.h - RENDER_H) / 4) as usize);
+                }
+            }
+            0x01..=0x3F => self.ppu.write(reg, v),
             0x40..=0x7F => {
                 self.sync_apu();
                 self.apu.cpu_write((reg & 3) as usize, v);

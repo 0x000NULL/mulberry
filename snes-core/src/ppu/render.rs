@@ -69,6 +69,7 @@ impl Ppu {
         }
         let base = row * MAX_WIDTH;
 
+        self.raw_row = None;
         if self.forced_blank {
             self.frame[base..base + MAX_WIDTH].fill(0);
             // Sprite evaluation doesn't run in forced blank.
@@ -132,7 +133,22 @@ impl Ppu {
             } else {
                 self.math(main.0, main.1, main.2, sub, x, &win, cg0)
             };
+            self.raw_line[ox] = color;
             self.frame[base + ox] = apply_brightness(color, bright);
+        }
+        self.raw_row = Some(row);
+    }
+
+    /// INIDISP was written while lo-res pixel `x` of the row drawn last was going out: the rest
+    /// of the row shows the new brightness, or black in forced blank (A.S.P. draws its jet's
+    /// shadow this way, dimming a few pixels of each line). Turning forced blank off mid-line
+    /// isn't modelled: the row was never composed.
+    pub fn inidisp_mid_line(&mut self, x: usize) {
+        let Some(row) = self.raw_row else { return };
+        let base = row * MAX_WIDTH;
+        let bright = self.brightness as u32;
+        for ox in (x * 2).min(MAX_WIDTH)..MAX_WIDTH {
+            self.frame[base + ox] = if self.forced_blank { 0 } else { apply_brightness(self.raw_line[ox], bright) };
         }
     }
 

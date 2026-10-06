@@ -162,3 +162,25 @@ checkpoints = [
   [12000, "385205dd9a8832eb"],
   [12400, "fa46d36eeb64a05f"],
 ]
+
+[[title]]
+name = "A.S.P. - Air Strike Patrol"
+path = "A.S.P. - Air Strike Patrol (USA).sfc"
+# M7: the attract sequence with no input. 900 the city at night; 1800 the title menu; 2751 the
+# desert mission with the jet's shadow (INIDISP brightness dropped mid-line for ~9 pixels of each
+# line, every other frame); 3300 the base with palm trees and tanks.
+checkpoints = [[900, "4505f72f76e21f32"], [1800, "f7d63bc6febe710d"], [2751, "ea0563f4f256cdad"], [3300, "bfaac12e62a12700"]]
+
+[[title]]
+name = "Uniracers"
+path = "Uniracers (USA).sfc"
+# M7: the attract race with no input: 600 the main menu; 1800 the split-screen start ("G");
+# 2700 / 3300 racing (two unicycles, track pieces, lap timers in both halves).
+checkpoints = [[600, "31f2fe15dc4c2838"], [1800, "4aeccbfc726ae10e"], [2700, "82770dfbceed4e62"], [3300, "2c9e459308a51bb4"]]
+
+[[title]]
+name = "Mortal Kombat (Rev 1)"
+path = "Mortal Kombat (USA) (Rev 1).sfc"
+# M7: the attract sequence: 300 credits; 600 Goro; 1500 the title menu; 2400 the high scores;
+# 3000 Johnny Cage's biography.
+checkpoints = [[300, "f5f311b24149e303"], [600, "dbc615e19eb8c208"], [1500, "29956c055d6bda0a"], [2400, "cbb17dde6cee8753"], [3000, "85fcbaa33d1cad5c"]]

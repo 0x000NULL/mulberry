@@ -105,6 +105,12 @@ pub struct Ppu {
     /// The frame being drawn: 512 pixels per row (lo-res pixels doubled), 478 rows.
     #[cfg_attr(feature = "savestate", serde(skip, default = "blank_frame"))]
     pub frame: Vec<u16>,
+    /// The row drawn last and its colours before brightness, so an INIDISP write later in the
+    /// same line can re-shade the rest of it (`inidisp_mid_line`).
+    #[cfg_attr(feature = "savestate", serde(skip))]
+    pub(crate) raw_row: Option<usize>,
+    #[cfg_attr(feature = "savestate", serde(skip, default = "blank_line"))]
+    pub(crate) raw_line: Vec<u16>,
     /// The last finished frame, rows packed at `frame_width`.
     #[cfg_attr(feature = "savestate", serde(skip, default = "blank_frame"))]
     pub out: Vec<u16>,
@@ -116,6 +122,10 @@ pub struct Ppu {
     pub(crate) mosaic_start: u32,
     /// The line the frame's overscan setting was sampled on (224 or 239 visible lines).
     pub overscan: bool,
+}
+
+fn blank_line() -> Vec<u16> {
+    vec![0; MAX_WIDTH]
 }
 
 fn blank_frame() -> Vec<u16> {
@@ -197,6 +207,8 @@ impl Ppu {
             frame_height: 224,
             mosaic_start: 1,
             overscan: false,
+            raw_row: None,
+            raw_line: blank_line(),
         }
     }
 

@@ -118,7 +118,7 @@ its hypothesis and evidence are in the rows above.
 | GSU 256x192 demos | 99.11% (lines 17-18) | same-channel DMA queued behind a long DMA at HDMA init: neither "always cancelled" nor "cancelled only mid-transfer" matches (SuperFX row). Needs: what A1T1/DAS1 hold after the frame on hardware |
 | Hi-res references (64PerTileRow) | 79-98% | the reference PNGs come from an unknown emulator, not hardware (PPU section). Needs: a hardware capture |
 | SnesSpeedTest | close | uncontended rows exact after the SA-1 jump cycle; contended ROM/ROM and DMA ROM/ROM 5-8% fast (row in Titles) |
-| Air Strike Patrol, Uniracers, Mortal Kombat | UNTESTED | the brief's M7 titles; no dumps in MULBERRY_ROMS. To test when dumps arrive: ASP's mid-scanline shadow (HDMA writes mid-line), Uniracers' mid-frame OAM writes, Mortal Kombat's timing |
+| Air Strike Patrol, Uniracers, Mortal Kombat | PASS (addendum 2026-10-06) | see Titles: ASP needed mid-line INIDISP (its jet shadow); Uniracers' mid-frame OAM write is noted; MK clean |
 
 ## Titles
 
@@ -133,6 +133,9 @@ reviewed checkpoints (screenshots in `docs/screenshots/m3`, `m6`).
 | A Link to the Past | PASS | iris window, lightning flash, rain + night darkening outside Link's house (M6) |
 | Trials of Mana (SD3) | PASS | character select in Mode 5 hi-res (M6) |
 | Tetris Attack | PASS | tutorial board in Mode 2, offset-per-tile (M6) |
+| A.S.P. - Air Strike Patrol | PASS | attract: city, title menu, desert mission, base (M7). The jet's shadow is drawn by writing INIDISP mid-line (brightness 15 -> 7 for ~36 clocks, back to 15) on each line under the jet, every other frame; the PPU now re-shades the rest of a line from the pixel a mid-line INIDISP write lands on. Turning forced blank OFF mid-line isn't modelled (no game seen doing it) |
+| Uniracers | PASS | attract: menu, split-screen start, two-player race (M7). The game writes OAMDATA once per frame at line 112 (the split) in H-blank during active display; on hardware an OAM write while the PPU is rendering goes wherever the PPU's own OAM access points (fullsnes), which we don't model: the write goes to OAMADD. The race renders correctly; any sprite glitch near the split would trace back here |
+| Mortal Kombat (Rev 1) | PASS | attract: credits, Goro, title menu, high scores, Johnny Cage's bio (M7) |
 | Chrono Trigger, Final Fantasy III (VI) | audio | intro music: echo on (EON $FF, FIR feedback), no clipping, no crackle (spectrogram reviewed) (M5) |
 | Yoshi's Island | PASS | SuperFX (GSU-2): title, cutscene, 1-1 (M8) |
 | Super Mario Kart | PASS | DSP-1 HLE: title, cup select, Mario Circuit 1 start grid, map, first corner (M8) |
