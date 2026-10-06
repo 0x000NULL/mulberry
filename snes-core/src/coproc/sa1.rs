@@ -193,7 +193,15 @@ impl Sa1 {
             let start = self.st.clock;
             // The CPU steps against the rest of the chip: take it out for the step.
             let mut cpu = std::mem::take(&mut self.cpu);
+            let from = (cpu.pbr as u32) << 16 | cpu.pc as u32;
             cpu.step(&mut Sa1Bus { s: self, rom, bw });
+            // ROM sits on a 16-bit bus fetched a word at a time: a jump, taken branch or
+            // interrupt into ROM costs one more 10.74 MHz cycle (SnesSpeedTest README, note 1:
+            // WRAM/ROM measures 10.07, not 10.74 MHz). A block move repeating in place doesn't.
+            let to = (cpu.pbr as u32) << 16 | cpu.pc as u32;
+            if !(from..=from + 4).contains(&to) && self.rom_offset(to).is_some() {
+                self.st.clock += 2;
+            }
             self.cpu = cpu;
             let spent = self.st.clock - start;
             self.tick_timer(spent);
