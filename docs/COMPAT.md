@@ -105,6 +105,21 @@ The others, with their cause:
 
 Interlaced Mode 5/6 doubles the BG's vertical resolution (Y = 2*line + field).
 
+## M7 accuracy pass: exit (2026-10-06)
+
+Closed under the brief's stuck rule: each item below was worked for 3 or more iterations, and
+its hypothesis and evidence are in the rows above.
+
+| Item | Status | Cause / next evidence needed |
+|---|---|---|
+| test_irqb | FIXED, 5/5 | implied instructions' internal cycle strobes a B-bus read (CPU section) |
+| test_hdma #1 | first latch FIXED; last latch 1 dot early | HDMA init's per-channel 8 clocks fixed the first. The second needs 2+ more CPU clocks between two latches that only a refresh-alignment rule could supply, and a constant latch lag breaks test_irq/test_nmi. Needs: a refresh-phase capture on hardware |
+| test_hdmatiming | 5/12 exact, rest within 1-2 dots ("position 2" 14) | the CPU/HDMA hand-over point mid-cycle; running HDMA at the cycle edge was worse |
+| GSU 256x192 demos | 99.11% (lines 17-18) | same-channel DMA queued behind a long DMA at HDMA init: neither "always cancelled" nor "cancelled only mid-transfer" matches (SuperFX row). Needs: what A1T1/DAS1 hold after the frame on hardware |
+| Hi-res references (64PerTileRow) | 79-98% | the reference PNGs come from an unknown emulator, not hardware (PPU section). Needs: a hardware capture |
+| SnesSpeedTest | close | uncontended rows exact after the SA-1 jump cycle; contended ROM/ROM and DMA ROM/ROM 5-8% fast (row in Titles) |
+| Air Strike Patrol, Uniracers, Mortal Kombat | UNTESTED | the brief's M7 titles; no dumps in MULBERRY_ROMS. To test when dumps arrive: ASP's mid-scanline shadow (HDMA writes mid-line), Uniracers' mid-frame OAM writes, Mortal Kombat's timing |
+
 ## Titles
 
 `tests/compat.toml`: commercial dumps from `MULBERRY_ROMS`, input scripts in `tests/inputs/`,
