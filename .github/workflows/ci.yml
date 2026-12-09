@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: cargo test + test ROMs
+    # GitHub-hosted only: this repository is public and never uses self-hosted runners.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim, aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries (ALSA, udev) for the frontend's cpal and gilrs
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
+      - name: Cache the test ROMs
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/snes-tests
+          key: snes-tests-${{ hashFiles('scripts/fetch-tests.ps1', '.github/workflows/ci.yml') }}
+      - name: Test ROMs (PeterLemon, higan snes-test-roms, SingleStepTests SPC700)
+        # Same sources as scripts/fetch-tests.ps1; the 3.2 GB 65816 SingleStepTests set is local-only.
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/snes-tests"
+          mkdir -p "$d"
+          clone() { [ -d "$d/$2/.git" ] || git clone -q --depth 1 "$1" "$d/$2"; }
+          clone https://github.com/PeterLemon/SNES.git PeterLemon
+          clone https://gitlab.com/higan/snes-test-roms.git snes-test-roms
+          clone https://github.com/SingleStepTests/spc700.git spc700
+      - name: cargo test
+        env:
+          SNES_TESTS_DIR: ${{ runner.temp }}/snes-tests
+          SNES_TESTS_REQUIRED: "1"
+        run: cargo test --workspace --locked
+      - name: snes-ffi for iOS (device and simulator)
+        # CORE-ABI: the rlib the Fruit Basket iOS app links must build for both.
+        run: |
+          cargo build --locked -p snes-ffi --target aarch64-apple-ios
+          cargo build --locked -p snes-ffi --target aarch64-apple-ios-sim
+      - name: snes-ffi for Android (check)
+        # Keeps the rlib the Android app links buildable; a check needs no NDK linker.
+        run: cargo check --locked -p snes-ffi --target aarch64-linux-android

@@ -12,7 +12,8 @@ images only. No BIOS or firmware is needed.
 
 Mulberry v0.3.1 is out: packages for Windows, Linux and macOS are on the GitHub release page.
 It runs every enhancement chip family: SuperFX, SA-1, DSP-1, S-DD1 and SPC7110 with its clock.
-See `QUICKSTART.md` to get going and `docs/COMPAT.md` for what has been tested.
+See `QUICKSTART.md` to get going, `docs/COMPAT.md` for what has been tested and
+`CONTRIBUTING.md` for building, testing and the project's rules.
 
 ## Building
 
@@ -37,4 +38,5 @@ save and load a state. Every binding can be changed on the Controls screen.
 
 ## Licence
 
-MIT. See `LICENSE`.
+MIT (see `LICENSE`). The Fruit Basket and Mulberry names, marks and icons are not covered by the
+MIT License; see `NOTICE`.

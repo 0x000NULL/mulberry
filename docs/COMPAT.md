@@ -110,7 +110,7 @@ Interlaced Mode 5/6 doubles the BG's vertical resolution (Y = 2*line + field).
 
 ## M7 accuracy pass: exit (2026-10-06)
 
-Closed under the brief's stuck rule: each item below was worked for 3 or more iterations, and
+Closed: each item below was worked for 3 or more iterations, and
 its hypothesis and evidence are in the rows above.
 
 | Item | Status | Cause / next evidence needed |
@@ -129,7 +129,7 @@ its hypothesis and evidence are in the rows above.
 |---|---|---|
 | Save states | PASS | SNSS v1, unchanged since v0.1.0 (`state_layout_fingerprint`). Round trips are frame-exact for PeterLemon ROMs, SMW, KSS (SA-1), and `roundtrip_every_chip`: Yoshi's Island and Star Fox (GSU-2/1), Super Mario Kart and Pilotwings (DSP-1), Star Ocean (S-DD1), Momotarou Dentetsu Happy, Super Power League 4 and Tengai Makyou Zero (SPC7110, RTC). Rewind is built on the same states (frontend) |
 | PAL | PASS | `tests/pal.rs` on a Europe-header cartridge of our own: 312 x 1364 clocks per frame at 21.28137 MHz (50.007 Hz), 32 kHz audio at that rate, the PAL bit in $213F, 239-line overscan. No PAL commercial dump on hand |
-| MSU-1 | not implemented | optional in the brief; no MSU-1 content on hand |
+| MSU-1 | not implemented | optional; no MSU-1 content on hand |
 | Per-game entries | PASS | every dump in MULBERRY_ROMS (21 titles) is pinned in tests/compat.toml and has a row below |
 
 ## Titles
