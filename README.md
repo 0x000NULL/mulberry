@@ -5,6 +5,14 @@
 
 # Mulberry
 
+Mulberry is an SNES and Super Famicom emulator for Windows, macOS and Linux, part of Fruit Basket: 14 console emulators and one launcher; no BIOS file needed.
+
+<img src="docs/media/hero.gif" alt="Mulberry running Super Mario World" width="480">
+
+[![Download the Fruit Basket launcher](https://img.shields.io/badge/download-Fruit%20Basket%20launcher-c0392b)](https://projects.ethanaldrich.net/fruit-basket/launcher/)
+
+Or download Mulberry alone: https://projects.ethanaldrich.net/fruit-basket/mulberry/
+
 Mulberry is a from-scratch, cycle-accurate SNES / Super Famicom emulator in Rust, Fruit Basket
 No. 8. One berry made of dozens of small ones, the way a screen is made of tiles. It is built
 clean-room from fullsnes, the SNESdev Wiki and the public test ROMs, and it plays cartridge
