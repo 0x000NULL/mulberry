@@ -33,7 +33,7 @@ pub fn load_rom(path: &Path) -> anyhow::Result<Vec<u8>> {
         let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data))?;
         for i in 0..zip.len() {
             let mut f = zip.by_index(i)?;
-            let name = f.name().to_ascii_lowercase();
+            let name = f.name()?.to_ascii_lowercase();
             if name.ends_with(".sfc") || name.ends_with(".smc") || name.ends_with(".swc") || name.ends_with(".fig") {
                 let mut out = Vec::new();
                 std::io::Read::read_to_end(&mut f, &mut out)?;
