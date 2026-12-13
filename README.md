@@ -5,7 +5,7 @@
 
 # Mulberry
 
-Mulberry is an SNES and Super Famicom emulator for Windows, macOS and Linux, part of Fruit Basket: 14 console emulators and one launcher; no BIOS file needed.
+Mulberry is an SNES and Super Famicom emulator for Windows, macOS and Linux, part of Fruit Basket: 15 console emulators and one launcher; no BIOS file needed.
 
 <img src="docs/media/hero.gif" alt="Mulberry running Super Mario World" width="480">
 
