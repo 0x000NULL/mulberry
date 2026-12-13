@@ -9,7 +9,7 @@ Mulberry is an SNES and Super Famicom emulator for Windows, macOS and Linux, par
 
 <img src="docs/media/hero.gif" alt="Mulberry running Super Mario World" width="480">
 
-[![Download the Fruit Basket launcher](https://img.shields.io/badge/download-Fruit%20Basket%20launcher-c0392b)](https://projects.ethanaldrich.net/fruit-basket/launcher/)
+[![Download the Fruit Basket launcher](https://img.shields.io/badge/download-Fruit%20Basket%20launcher-c0392b)](https://projects.ethanaldrich.net/fruit-basket/launcher/) [![Latest release](https://img.shields.io/github/v/release/0x000NULL/mulberry?label=release)](https://github.com/0x000NULL/mulberry/releases/latest) [![GitHub downloads](https://img.shields.io/github/downloads/0x000NULL/mulberry/total?label=GitHub%20downloads)](https://github.com/0x000NULL/mulberry/releases) [![License: MIT](https://img.shields.io/github/license/0x000NULL/mulberry)](LICENSE)
 
 Or download Mulberry alone: https://projects.ethanaldrich.net/fruit-basket/mulberry/
 
