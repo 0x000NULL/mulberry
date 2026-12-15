@@ -6,15 +6,15 @@ It plays cartridge images (`.sfc`, `.smc`, or a `.zip` holding one). No BIOS is 
 
 ## Run it
 
-- **Windows**: unzip, then double-click `mulberry.exe` or run it from a terminal.
-- **macOS** (x64 and arm64): run `tar xzf mulberry-*.tar.gz`, then `./mulberry`.
+- Windows: unzip, then double-click `mulberry.exe` or run it from a terminal.
+- macOS (x64 and arm64): run `tar xzf mulberry-*.tar.gz`, then `./mulberry`.
   - The binary isn't notarised, so the first launch may need *System Settings › Privacy &
     Security › Open Anyway*.
-- **Linux**: run `tar xzf mulberry-*.tar.gz`, then `./mulberry`. It needs ALSA (`libasound2`)
-  and an X11 or XWayland display.
+- Linux: run `tar xzf mulberry-*.tar.gz`, then `./mulberry`. It needs ALSA (`libasound2`) and an
+  X11 or XWayland display.
 
-With no arguments the **library** opens. Add your game folder in *Settings › System*, or give it
-on the command line:
+If you run it with no arguments, the library opens. Add your game folder in *Settings › System*,
+or give it on the command line:
 
 ```
 mulberry --library "D:\Games\SNES"
@@ -43,13 +43,13 @@ state, F7 load state, F2 the states screen, F6 write the `.srm`, F4 reset, F11 s
 ## Files
 
 Battery saves are `<game>.srm` beside the game. Save states are `<game>.s<N>.state` with a
-picture beside each; slot 9 is the resume point.
+picture next to each. Slot 9 is the resume point.
 
 ## The library
 
-Tabs across the top: All, Recent, Favourites, then one per enhancement chip among your games
-(SuperFX, SA-1, DSP-1, S-DD1, SPC7110). F4 / Shift+F4 or a gamepad's shoulder buttons turn them;
-F5 or the gamepad's Y stars a game. Type to search.
+The tabs across the top are All, Recent, Favourites, then one per enhancement chip among your
+games (SuperFX, SA-1, DSP-1, S-DD1, SPC7110). F4 / Shift+F4 or a gamepad's shoulder buttons turn
+them, and F5 or the gamepad's Y stars a game. Type to search.
 
 ## What runs
 

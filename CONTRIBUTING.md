@@ -8,23 +8,23 @@ Pomegranate and Grenadine (PS2). `docs/ARCHITECTURE.md` is the design contract.
 
 ## Ground rules
 
-- **Clean room.** fullsnes, the SNESdev Wiki, Anomie's docs, the 65816/SPC700 datasheets and
-  test ROM sources only. Never copy bsnes/higan/ares, snes9x or Mesen-S code. A contribution
-  derived from another emulator's code cannot be accepted.
-- **Cartridge images only (`.sfc`, `.smc`, or a `.zip` holding one). No BIOS or firmware
-  dumps.** The SPC700 IPL is Mulberry's own program (`apu/ipl.rs`) speaking the documented
-  protocol. Chips with internal program ROMs (DSP-1-4, ST01x, Cx4) are HLE'd or unsupported;
-  SuperFX and SA-1 are LLE.
-- **Gates are gates.** A milestone is done only when its gate passes headless via `cargo test`.
-  Never weaken, skip or special-case a test. Goldens are re-pinned only after reviewing the PNG.
-- **No per-game hacks** without a documented justification in COMPAT.md.
-- **ROMs are never committed.** Paths come from env: `SNES_TESTS_DIR` (test ROMs,
+- Mulberry is clean-room. It's written from fullsnes, the SNESdev Wiki, Anomie's docs, the
+  65816/SPC700 datasheets and test ROM sources only. Never copy bsnes/higan/ares, snes9x or
+  Mesen-S code. I can't accept a contribution that's derived from another emulator's code.
+- Cartridge images only (`.sfc`, `.smc`, or a `.zip` holding one), and no BIOS or firmware dumps.
+  The SPC700 IPL is Mulberry's own program (`apu/ipl.rs`) speaking the documented protocol. Chips
+  with internal program ROMs (DSP-1-4, ST01x, Cx4) are HLE'd or unsupported, and SuperFX and SA-1
+  are LLE.
+- A milestone is done only when its gate passes headless via `cargo test`. Don't weaken, skip or
+  special-case a test. Goldens are re-pinned only after reviewing the PNG.
+- No per-game hacks without a documented justification in COMPAT.md.
+- ROMs are never committed. Paths come from env: `SNES_TESTS_DIR` (test ROMs,
   `scripts/fetch-tests.ps1`), `MULBERRY_ROMS` (your own cartridge dumps). See `.env.example`.
   Never write files beside the dumps.
-- **Branding.** Read `docs/branding/README.txt` and `docs/mocks/README.md` before any UI,
-  README, icon, window title or about screen, and apply them exactly. The names and marks are
-  not MIT-licensed (see `NOTICE`).
-- **Commits** are signed. Regressions block.
+- Read `docs/branding/README.txt` and `docs/mocks/README.md` before any UI, README, icon, window
+  title or about screen, and apply them exactly. The names and marks are not MIT-licensed (see
+  `NOTICE`).
+- Commits are signed. A change that causes a regression doesn't go in.
 
 ## Layout
 
@@ -135,12 +135,12 @@ F12 bench screen. Menus: X/A confirm, Z/B back, L/R pages.
 
 ## Shared docs
 
-The fruit-basket repository's `docs/` (ECOSYSTEM, LAUNCHER-CONTRACT, RELEASING, DEPS): read them
-before a re-pin, a release or a new launcher flag. The frontend uses basket-ui/basket-app/
-basket-build at git tag v0.5.0 (never edited from here); slot magic `SNSL`, app dir `mulberry`,
-battery saves `.srm`, resume state in slot 9 (`--slot` takes 1-8). snes-ffi follows the
-fruit-basket-ios repository's `docs/CORE-ABI.md` v1.1 (`fb_snes_*`, FbDisplay shared type
-byte-identical).
+Read the fruit-basket repository's `docs/` (ECOSYSTEM, LAUNCHER-CONTRACT, RELEASING, DEPS) before
+a re-pin, a release or a new launcher flag. The frontend uses basket-ui/basket-app/ basket-build
+at git tag v0.5.0 (never edited from here). Mulberry's settings for it are slot magic `SNSL`, app
+dir `mulberry`, battery saves `.srm` and the resume state in slot 9 (`--slot` takes 1-8). snes-ffi
+follows the fruit-basket-ios repository's `docs/CORE-ABI.md` v1.1 (`fb_snes_*`, FbDisplay shared
+type byte-identical).
 
 ## CI
 
