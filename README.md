@@ -13,15 +13,15 @@ Mulberry is an SNES and Super Famicom emulator for Windows, macOS and Linux, par
 
 Or download Mulberry alone: https://projects.ethanaldrich.net/fruit-basket/mulberry/
 
-Mulberry is a from-scratch, cycle-accurate SNES / Super Famicom emulator in Rust, Fruit Basket
-No. 8. One berry made of dozens of small ones, the way a screen is made of tiles. It is built
-clean-room from fullsnes, the SNESdev Wiki and the public test ROMs, and it plays cartridge
-images only. No BIOS or firmware is needed.
+Mulberry is a from-scratch, cycle-accurate SNES / Super Famicom emulator in Rust, Fruit Basket No. 8. (A mulberry
+is one berry made of dozens of small ones, the way a screen is made of tiles.) It's built clean-room from fullsnes,
+the SNESdev Wiki and the public test ROMs. It only plays cartridge images, and it doesn't need a BIOS or firmware.
 
-Mulberry v0.3.1 is out: packages for Windows, Linux and macOS are on the GitHub release page.
-It runs every enhancement chip family: SuperFX, SA-1, DSP-1, S-DD1 and SPC7110 with its clock.
-See `QUICKSTART.md` to get going, `docs/COMPAT.md` for what has been tested and
-`CONTRIBUTING.md` for building, testing and the project's rules.
+Mulberry v0.3.1 is out, and the packages for Windows, Linux and macOS are on the GitHub release page. It runs every
+enhancement chip family: SuperFX, SA-1, DSP-1, S-DD1 and SPC7110 with its clock.
+
+`QUICKSTART.md` is how to get going, `docs/COMPAT.md` has what's been tested, and `CONTRIBUTING.md` has building,
+testing and the project's rules.
 
 ## Building
 
@@ -40,9 +40,9 @@ mulberry --fullscreen --exit-on-quit game.sfc
 mulberry --bench 1200 game.sfc
 ```
 
-Player 1 plays on the arrows with Z/X/A/S as B/A/Y/X, Q/W as L/R, Right Shift and Enter as
-Select and Start; gamepads work too. Esc pauses, Tab fast-forwards, Backspace rewinds, F5/F7
-save and load a state. Every binding can be changed on the Controls screen.
+Player 1 plays on the arrows, with Z/X/A/S as B/A/Y/X, Q/W as L/R, and Right Shift and Enter as Select and Start.
+Gamepads work too. Esc pauses, Tab fast-forwards, Backspace rewinds, and F5/F7 save and load a state. You can change
+every binding on the Controls screen.
 
 ## Licence
 
