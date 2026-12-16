@@ -45,6 +45,13 @@ Player 1 uses the arrows. Z/X/A/S are B/A/Y/X, and Q/W are L/R. Right Shift and 
 Gamepads work too. Esc pauses, Tab fast-forwards, Backspace rewinds, and F5/F7 save and load a state. You can change
 every binding on the Controls screen.
 
+## How it's built
+
+Most of this code is written by an AI coding agent. I set the rules it works under and the
+documents it can use. I write some of the code myself and review the rest. I test the builds by
+hand and decide what ships. `docs/SOURCES.md` lists what it's written from, and
+`docs/COMPAT.md` lists what was tested.
+
 ## Licence
 
 MIT (see `LICENSE`). The Fruit Basket and Mulberry names, marks and icons are not covered by the

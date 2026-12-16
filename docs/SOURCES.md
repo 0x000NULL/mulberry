@@ -4,6 +4,10 @@ Mulberry is written from documentation, datasheets and test-ROM sources only. It
 emulator source (bsnes / higan / ares, snes9x, Mesen-S, ...), and it embeds no BIOS or firmware.
 This file records every known exposure to emulator source and what was done about it.
 
+Most of the code is written by an AI coding agent. The lists below are the rules it worked
+under: what it could open and what it could not. They cover what was read while the code was
+written. What a model saw in training can't be checked the same way.
+
 ## Sources
 
 fullsnes, the SNESdev Wiki, Anomie's documents, the 65816 and SPC700 datasheets, Nintendo's SNES
