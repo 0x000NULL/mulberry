@@ -1,7 +1,7 @@
 //! SA-1 (Super Accelerator): a second 65C816 at 10.74 MHz on the cartridge, with 2 KiB of
 //! I-RAM, the Super MMC (ROM banking), BW-RAM (the cartridge RAM) with a 2/4-bit bitmap view,
 //! a signed maths unit, an H/V timer, normal and character-conversion DMA, and a variable-
-//! length bit reader. LLE: the SA-1 has no internal program ROM. Clean-room from fullsnes
+//! length bit reader. LLE: the SA-1 has no internal program ROM. Written from fullsnes
 //! ("SNES Cart SA-1 ...").
 //!
 //! The SA-1 CPU is the same `Cpu` as the main one, driven through [`Sa1Bus`]. It runs on catch-up

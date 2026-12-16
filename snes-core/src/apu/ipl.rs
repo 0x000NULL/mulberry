@@ -1,6 +1,6 @@
 //! The SMP's 64-byte boot ROM at $FFC0-$FFFF, written for Mulberry.
 //!
-//! The console's IPL ROM is not dumped or embedded here. This is a clean-room replacement:
+//! The console's IPL ROM is not dumped or embedded here. This is Mulberry's own replacement:
 //! an SPC700 program written from the documented *protocol* (fullsnes "SNES APU Boot ROM",
 //! SNESdev Wiki "Booting the SPC700"), hand-assembled below. It is not byte-identical to
 //! Nintendo's code, and doesn't need to be: games only talk to it through the four ports.

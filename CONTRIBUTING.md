@@ -4,11 +4,11 @@ Mulberry is a from-scratch, cycle-accurate SNES / Super Famicom emulator in Rust
 No. 8. Its siblings are Strawberry (GBA), Crabapple (NES, the closest template), Olive (Game Boy),
 Pomegranate and Grenadine (PS2). `docs/ARCHITECTURE.md` is the design contract.
 `docs/COMPAT.md` lists every test ROM and title with its result and, for failures, the cause.
-`docs/CLEAN-ROOM.md` records the sources and every exposure to emulator source.
+`docs/SOURCES.md` records the sources and every exposure to emulator source.
 
 ## Ground rules
 
-- Mulberry is clean-room. It's written from fullsnes, the SNESdev Wiki, Anomie's docs, the
+- Mulberry is written from fullsnes, the SNESdev Wiki, Anomie's docs, the
   65816/SPC700 datasheets and test ROM sources only. Never copy bsnes/higan/ares, snes9x or
   Mesen-S code. I can't accept a contribution that's derived from another emulator's code.
 - Cartridge images only (`.sfc`, `.smc`, or a `.zip` holding one), and no BIOS or firmware dumps.

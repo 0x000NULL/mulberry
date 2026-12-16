@@ -1,4 +1,4 @@
-# Clean-room record
+# Sources
 
 Mulberry is written from documentation, datasheets and test-ROM sources only. It never copies
 emulator source (bsnes / higan / ares, snes9x, Mesen-S, ...), and it embeds no BIOS or firmware.

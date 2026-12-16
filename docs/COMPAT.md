@@ -78,7 +78,7 @@ Paths are under `snes-test-roms/` (higan's collection). byuu's tests pass with a
 | PeterLemon CPUTest/SPC700 (7 ROMs) | PASS | through the real CPU -> IPL -> SMP path |
 | SingleStepTests SPC700 | PASS | 256,000 tests, registers, memory and bus cycles |
 | blargg spc_timer, spc_mem_access_times | PASS | |
-| blargg spc_smp | all but "verify IPL ROM" | that sub-test CRCs Nintendo's IPL dump; our clean-room IPL can't pass it by design |
+| blargg spc_smp | all but "verify IPL ROM" | that sub-test CRCs Nintendo's IPL dump; our own IPL can't pass it by design |
 | blargg spc_dsp6 | PASS | 111/111 (M5) |
 
 ## Coprocessors (M8)
@@ -152,7 +152,7 @@ reviewed checkpoints (screenshots in `docs/screenshots/m3`, `m6`).
 | Final Fantasy III (VI) | PASS | opening: Square card, title over the storm clouds (Mode 7), Narshe cliffs (M9); intro music with echo (EON $FF, FIR feedback), no clipping (M5) |
 | Yoshi's Island | PASS | SuperFX (GSU-2): title, cutscene, 1-1 (M8) |
 | Super Mario Kart | PASS | DSP-1 HLE: title, cup select, Mario Circuit 1 start grid, map, first corner (M8) |
-| Pilotwings | PASS (lesson), demo differs | DSP-1. Light Plane Lesson 1 flown with live input (tests/inputs/pilotwings-lesson1.toml): the plane follows the glide path hands-off, turns where it banks, and lands - "LANDING OK", Angle 20/20 - pinned in compat.toml. Until 2026-10-05 the DSP-1 Attitude / Objective / Subjective model had psi and phi on swapped axes and the 2I scale inverted, and the plane pitched up and rolled into circles with no input; that, not table rounding, was most of the attract-demo divergence. The attract DEMO FLIGHT may still drift: it replays recorded inputs, so any low-bit difference from the chip's internal sin/cos, 1/x and sqrt tables (undocumented outside its data ROM, not reproduced: docs/CLEAN-ROOM.md) compounds. Other lessons (rocketbelt, skydiving, hang glider) not yet flown |
+| Pilotwings | PASS (lesson), demo differs | DSP-1. Light Plane Lesson 1 flown with live input (tests/inputs/pilotwings-lesson1.toml): the plane follows the glide path hands-off, turns where it banks, and lands - "LANDING OK", Angle 20/20 - pinned in compat.toml. Until 2026-10-05 the DSP-1 Attitude / Objective / Subjective model had psi and phi on swapped axes and the 2I scale inverted, and the plane pitched up and rolled into circles with no input; that, not table rounding, was most of the attract-demo divergence. The attract DEMO FLIGHT may still drift: it replays recorded inputs, so any low-bit difference from the chip's internal sin/cos, 1/x and sqrt tables (undocumented outside its data ROM, not reproduced: docs/SOURCES.md) compounds. Other lessons (rocketbelt, skydiving, hang glider) not yet flown |
 | DSP-1 program version (2Fh) | rule | 0100h (DSP1/1A) on LoROM boards, 0101h (DSP1B) on HiROM boards, derived from the header's mapping per fullsnes "DSP Mapping" (no title check). Exception: Super Mario Kart also shipped on an early DSP1 HiROM board the header can't tell apart; it reports DSP1B |
 | Kirby Super Star | PASS | SA-1: Spring Breeze card, story cutscene, copy-ability tutorial (M8) |
 | Super Mario RPG | PASS | SA-1: the opening (garden, HELP!, Mario on the path to Bowser's Keep) (M8) |

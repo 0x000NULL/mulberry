@@ -46,8 +46,8 @@ emulator. Cartridge images only, no BIOS.
   DMA/HDMA and IRQ/NMI timing (byuu's DMA, IRQ and NMI tests pass), the multiplier/divider.
 - The S-PPU: modes 0-7 incl. Mode 7 and EXTBG, offset-per-tile, mosaic, windows, colour math,
   hi-res and pseudo-hires, interlace.
-- The SPC700 and S-DSP with echo (blargg's DSP, SMP and timer tests pass); no IPL dump: a
-  clean-room boot program speaks the upload protocol.
+- The SPC700 and S-DSP with echo (blargg's DSP, SMP and timer tests pass); no IPL dump: its own
+  boot program speaks the upload protocol.
 - Enhancement chips: SuperFX (GSU-1 / GSU-2), e.g. Yoshi's Island. Coming next: DSP-1 (Super
   Mario Kart, Pilotwings) and SA-1 (Super Mario RPG, Kirby Super Star).
 - The player: library, pause panel, Controls screen with key mapping for players 1 and 2,

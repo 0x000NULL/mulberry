@@ -2,7 +2,7 @@
 //! in the DMA path. A DMA from cartridge ROM on a channel enabled in both $4800 and $4801 gets
 //! decompressed bytes, streamed from the compressed data at the DMA's start address, instead of
 //! the ROM's raw bytes; $4801's bit clears when that DMA ends. LLE (the chip has no program
-//! ROM), clean-room from fullsnes "SNES Cart S-DD1" and its "Decompression Algorithm" section.
+//! ROM), written from fullsnes "SNES Cart S-DD1" and its "Decompression Algorithm" section.
 //!
 //! Memory map: $00-$3F/$80-$BF:8000-FFFF the first 2 MiB LoROM-style; $C0-$FF four 1 MiB
 //! windows (HiROM-style) banked by $4804-$4807; registers at $4800-$4807. SRAM (Star Ocean's

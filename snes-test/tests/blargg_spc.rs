@@ -177,9 +177,9 @@ fn spc_mem_access_times() {
 fn spc_smp() {
     check(
         "spc_smp.sfc",
-        // A CRC of Nintendo's boot ROM. Mulberry's IPL is a clean-room program that speaks
+        // A CRC of Nintendo's boot ROM. Mulberry's IPL is its own program that speaks
         // the same protocol but is not that code, by design (no firmware dumps).
-        &[("CPU/verify IPL ROM", "clean-room IPL is not byte-identical by design")],
+        &[("CPU/verify IPL ROM", "our own IPL is not byte-identical by design")],
     );
 }
 

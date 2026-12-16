@@ -1,5 +1,5 @@
 //! SPC7110 (Epson/Seiko data decompressor) and the RTC-4513 it fronts in Tengai Makyou Zero.
-//! Clean-room from fullsnes ("SNES Cart SPC7110 ..."). No program ROM: LLE.
+//! Written from fullsnes ("SNES Cart SPC7110 ..."). No program ROM: LLE.
 //!
 //! The image is a 1 MiB program ROM (HiROM, banks $C0-$CF and mirrors) followed by the data
 //! ROM. Banks $D0/$E0/$F0 each show a 1 MiB data-ROM fragment chosen by $4831-$4833. The
