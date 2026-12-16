@@ -1,29 +1,29 @@
 # Contributing to Mulberry
 
-Mulberry is a from-scratch, cycle-accurate SNES / Super Famicom emulator in Rust, Fruit Basket
-No. 8. Its siblings are Strawberry (GBA), Crabapple (NES, the closest template), Olive (Game Boy),
-Pomegranate and Grenadine (PS2). `docs/ARCHITECTURE.md` is the design contract.
-`docs/COMPAT.md` lists every test ROM and title with its result and, for failures, the cause.
+Mulberry is a cycle-accurate SNES / Super Famicom emulator in Rust, Fruit Basket No. 8. It's written
+from scratch. Its siblings are Strawberry (GBA), Crabapple (NES, the closest template), Olive (Game
+Boy), Pomegranate and Grenadine (PS2). `docs/ARCHITECTURE.md` is the design contract.
+`docs/COMPAT.md` lists every test ROM and title with its result. Failures also get the cause.
 `docs/SOURCES.md` records the sources and every exposure to emulator source.
 
 ## Ground rules
 
-- Mulberry is written from fullsnes, the SNESdev Wiki, Anomie's docs, the
-  65816/SPC700 datasheets and test ROM sources only. Never copy bsnes/higan/ares, snes9x or
-  Mesen-S code. I can't accept a contribution that's derived from another emulator's code.
-- Cartridge images only (`.sfc`, `.smc`, or a `.zip` holding one), and no BIOS or firmware dumps.
-  The SPC700 IPL is Mulberry's own program (`apu/ipl.rs`) speaking the documented protocol. Chips
-  with internal program ROMs (DSP-1-4, ST01x, Cx4) are HLE'd or unsupported, and SuperFX and SA-1
-  are LLE.
+- Mulberry's only sources are fullsnes, the SNESdev Wiki, Anomie's docs, the 65816/SPC700
+  datasheets and test ROM sources. Never copy bsnes/higan/ares, snes9x or Mesen-S code. I can't
+  accept a contribution that's derived from another emulator's code.
+- Cartridge images only (`.sfc`, `.smc`, or a `.zip` holding one). No BIOS or firmware dumps.
+  The SPC700 IPL is Mulberry's own program (`apu/ipl.rs`). It speaks the documented protocol.
+  Chips with internal program ROMs (DSP-1-4, ST01x, Cx4) are HLE'd or unsupported. SuperFX and
+  SA-1 are LLE.
 - A milestone is done only when its gate passes headless via `cargo test`. Don't weaken, skip or
   special-case a test. Goldens are re-pinned only after reviewing the PNG.
 - No per-game hacks without a documented justification in COMPAT.md.
-- ROMs are never committed. Paths come from env: `SNES_TESTS_DIR` (test ROMs,
-  `scripts/fetch-tests.ps1`), `MULBERRY_ROMS` (your own cartridge dumps). See `.env.example`.
-  Never write files beside the dumps.
-- Read `docs/branding/README.txt` and `docs/mocks/README.md` before any UI, README, icon, window
-  title or about screen, and apply them exactly. The names and marks are not MIT-licensed (see
-  `NOTICE`).
+- ROMs are never committed. Paths come from env. `SNES_TESTS_DIR` holds the test ROMs
+  (`scripts/fetch-tests.ps1`). `MULBERRY_ROMS` points at your own cartridge dumps. See
+  `.env.example`. Never write files beside the dumps.
+- Read `docs/branding/README.txt` and `docs/mocks/README.md` and apply them exactly. Do this
+  before any UI, README, icon, window title or about screen. The names and marks are not
+  MIT-licensed (see `NOTICE`).
 - Commits are signed. A change that causes a regression doesn't go in.
 
 ## Layout
@@ -129,35 +129,47 @@ builds need the ALSA and udev headers (`libasound2-dev libudev-dev`).
 | L / R | Q / W | R / T | LB / RB |
 | Select / Start | Right Shift / Enter | 1 / 2 | Select / Start |
 
-Hotkeys: Esc or P pause, N frame step (paused), Tab fast-forward, Backspace rewind, F5 save
-state, F7 load state, F2 states, F6 write .srm, F4 reset, F11 screenshot, F10 I/O dump,
-F12 bench screen. Menus: X/A confirm, Z/B back, L/R pages.
+Hotkeys: Esc or P pause, N frame step (paused), Tab fast-forward, Backspace rewind. F5 save
+state, F7 load state, F2 states, F6 write .srm, F4 reset. F11 screenshot, F10 I/O dump, F12 bench
+screen. Menus: X/A confirm, Z/B back, L/R pages.
 
 ## Shared docs
 
-Read the fruit-basket repository's `docs/` (ECOSYSTEM, LAUNCHER-CONTRACT, RELEASING, DEPS) before
-a re-pin, a release or a new launcher flag. The frontend uses basket-ui/basket-app/ basket-build
-at git tag v0.5.0 (never edited from here). Mulberry's settings for it are slot magic `SNSL`, app
-dir `mulberry`, battery saves `.srm` and the resume state in slot 9 (`--slot` takes 1-8). snes-ffi
-follows the fruit-basket-ios repository's `docs/CORE-ABI.md` v1.1 (`fb_snes_*`, FbDisplay shared
-type byte-identical).
+Read the fruit-basket repository's `docs/` before a re-pin, a release or a new launcher flag.
+Those are ECOSYSTEM, LAUNCHER-CONTRACT, RELEASING and DEPS. The frontend uses basket-ui/basket-app/
+basket-build at git tag v0.5.0. They're never edited from here. Mulberry's settings for it:
+
+- slot magic `SNSL`
+- app dir `mulberry`
+- battery saves `.srm`
+- the resume state in slot 9 (`--slot` takes 1-8)
+
+snes-ffi follows the fruit-basket-ios repository's `docs/CORE-ABI.md` v1.1 (`fb_snes_*`). The
+shared FbDisplay type is byte-identical.
 
 ## CI
 
 `.github/workflows/ci.yml` runs on GitHub-hosted runners on every push to main and every pull
-request. It clones the test ROMs (PeterLemon, higan snes-test-roms, SST spc700; cached between
-runs), runs `cargo test --workspace` with `SNES_TESTS_REQUIRED=1` (no commercial dumps there:
-compat and the dump-based round trips skip), builds snes-ffi for aarch64-apple-ios(-sim) and
-checks it for aarch64-linux-android. `release.yml` runs on `v*` tags (or a manual dispatch, which
-uploads artifacts only) and publishes `mulberry-<tag>-<platform>.zip/.tar.gz` for Windows, Linux
-and macOS (x64 and arm64), each with a `.sha256`.
+request. It:
+
+- clones the test ROMs (PeterLemon, higan snes-test-roms, SST spc700; cached between runs)
+- runs `cargo test --workspace` with `SNES_TESTS_REQUIRED=1`. There are no commercial dumps
+  there, so compat and the dump-based round trips skip.
+- builds snes-ffi for aarch64-apple-ios(-sim) and checks it for aarch64-linux-android
+
+`release.yml` runs on `v*` tags, or on a manual dispatch, which uploads artifacts only. It
+publishes `mulberry-<tag>-<platform>.zip/.tar.gz` for Windows, Linux and macOS (x64 and arm64).
+Each comes with a `.sha256`.
 
 ## Releasing
 
-1. Before pushing: `SNES_TESTS_REQUIRED=1 SNES_TESTS_DIR=tools/tests cargo test --workspace`
-   (debug: catches overflow panics CI would hit), the release suite with `MULBERRY_ROMS` set
-   (compat, round trips), `cargo clippy --workspace --all-targets` (0 warnings).
+1. Before pushing, run these:
+   - `SNES_TESTS_REQUIRED=1 SNES_TESTS_DIR=tools/tests cargo test --workspace` in debug. It
+     catches overflow panics CI would hit.
+   - the release suite with `MULBERRY_ROMS` set (compat, round trips)
+   - `cargo clippy --workspace --all-targets` (0 warnings)
 2. `CHANGELOG.md`: a short, user-facing `## vX.Y.Z — <date>` section, UTF-8 only. Bump `version`
    in the workspace `Cargo.toml` and the README line.
 3. If the save-state layout changed: bump `STATE_VERSION`, re-pin the fingerprint, and say so.
-4. Commit, push, wait for CI green; a signed `v*` tag then makes release.yml publish the packages.
+4. Commit, push and wait for CI to go green. Then a signed `v*` tag makes release.yml publish the
+   packages.

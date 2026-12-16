@@ -5,7 +5,7 @@
 
 # Mulberry
 
-Mulberry is an SNES and Super Famicom emulator for Windows, macOS and Linux, part of Fruit Basket: 15 console emulators and one launcher; no BIOS file needed.
+Mulberry is an SNES and Super Famicom emulator for Windows, macOS and Linux. It's part of Fruit Basket, 15 console emulators and one launcher. No BIOS file needed.
 
 <img src="docs/media/hero.gif" alt="Mulberry running Super Mario World" width="480">
 
@@ -13,14 +13,15 @@ Mulberry is an SNES and Super Famicom emulator for Windows, macOS and Linux, par
 
 Or download Mulberry alone: https://projects.ethanaldrich.net/fruit-basket/mulberry/
 
-Mulberry is a from-scratch, cycle-accurate SNES / Super Famicom emulator in Rust, Fruit Basket No. 8. (A mulberry
-is one berry made of dozens of small ones, the way a screen is made of tiles.) It's built from fullsnes,
-the SNESdev Wiki and the public test ROMs. It only plays cartridge images, and it doesn't need a BIOS or firmware.
+Mulberry is a cycle-accurate SNES / Super Famicom emulator in Rust, Fruit Basket No. 8. It's written from
+scratch. (A mulberry is one berry made of dozens of small ones, the way a screen is made of tiles.) It's built
+from fullsnes, the SNESdev Wiki and the public test ROMs. It only plays cartridge images. It doesn't need a BIOS
+or firmware.
 
-Mulberry v0.3.1 is out, and the packages for Windows, Linux and macOS are on the GitHub release page. It runs every
+Mulberry v0.3.1 is out. Packages for Windows, Linux and macOS are on the GitHub release page. It runs every
 enhancement chip family: SuperFX, SA-1, DSP-1, S-DD1 and SPC7110 with its clock.
 
-`QUICKSTART.md` is how to get going, `docs/COMPAT.md` has what's been tested, and `CONTRIBUTING.md` has building,
+`QUICKSTART.md` is how to get going. `docs/COMPAT.md` has what's been tested. `CONTRIBUTING.md` has building,
 testing and the project's rules.
 
 ## Building
@@ -40,11 +41,11 @@ mulberry --fullscreen --exit-on-quit game.sfc
 mulberry --bench 1200 game.sfc
 ```
 
-Player 1 plays on the arrows, with Z/X/A/S as B/A/Y/X, Q/W as L/R, and Right Shift and Enter as Select and Start.
+Player 1 uses the arrows. Z/X/A/S are B/A/Y/X, and Q/W are L/R. Right Shift and Enter are Select and Start.
 Gamepads work too. Esc pauses, Tab fast-forwards, Backspace rewinds, and F5/F7 save and load a state. You can change
 every binding on the Controls screen.
 
 ## Licence
 
 MIT (see `LICENSE`). The Fruit Basket and Mulberry names, marks and icons are not covered by the
-MIT License; see `NOTICE`.
+MIT License. See `NOTICE`.
